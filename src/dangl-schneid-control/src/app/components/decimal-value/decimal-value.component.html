@@ -3,7 +3,7 @@
     <mat-card-title>{{ label }}</mat-card-title>
   </mat-card-header>
   <mat-card-content>
-    {{ value?.value | number : numberFormat }}
+    {{ $safeNavigationMigration(value?.value) | number : numberFormat }}
     {{ value?.unit }}
   </mat-card-content>
 

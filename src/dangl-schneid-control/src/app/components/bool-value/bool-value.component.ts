@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 
 import { BoolValue } from '../../generated-client/generated-client';
 import { MatCard, MatCardHeader, MatCardTitle, MatCardContent, MatCardActions } from '@angular/material/card';
@@ -10,6 +10,7 @@ import { MatIcon } from '@angular/material/icon';
     selector: 'app-bool-value',
     templateUrl: './bool-value.component.html',
     styleUrls: ['./bool-value.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [MatCard, NgClass, MatCardHeader, MatCardTitle, MatCardContent, MatCardActions, MatButton, MatIcon]
 })
 export class BoolValueComponent {

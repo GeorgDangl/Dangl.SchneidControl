@@ -3,6 +3,6 @@
     <mat-card-title>{{ label }}</mat-card-title>
   </mat-card-header>
   <mat-card-content>
-    {{ value?.value | heatingCircuitStatus }}
+    {{ $safeNavigationMigration(value?.value) | heatingCircuitStatus }}
   </mat-card-content>
 </mat-card>

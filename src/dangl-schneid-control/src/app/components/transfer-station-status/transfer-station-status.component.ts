@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
+import { Component, EventEmitter, Input, Output, inject, ChangeDetectionStrategy } from '@angular/core';
 import {
   EnumValueOfTransferStationStatus,
   TransferStationStatus,
@@ -15,6 +15,7 @@ import { TransferStationStatusPipe } from '../../pipes/transfer-station-status.p
     selector: 'app-transfer-station-status',
     templateUrl: './transfer-station-status.component.html',
     styleUrls: ['./transfer-station-status.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [MatCard, MatCardHeader, MatCardTitle, MatCardContent, MatCardActions, MatButton, MatIcon, TransferStationStatusPipe]
 })
 export class TransferStationStatusComponent {

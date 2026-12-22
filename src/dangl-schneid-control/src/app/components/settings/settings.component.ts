@@ -1,6 +1,6 @@
 import moment from 'moment';
 
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import {
   HeatMeterReplacementViewModel,
   HeatMeterReplacementsClient,
@@ -27,6 +27,7 @@ import { Moment } from 'moment';
         MatDatepickerModule,
     ],
     templateUrl: './settings.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './settings.component.scss'
 })
 export class SettingsComponent implements OnInit {

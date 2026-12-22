@@ -4,7 +4,7 @@ import {
   StatusClient,
 } from './generated-client/generated-client';
 
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ConsumptionComponent } from './components/consumption/consumption.component';
 import { DashboardService } from './services/dashboard.service';
 import { DashboardValues } from './models/dashboard-values';
@@ -27,6 +27,7 @@ import { AsyncPipe } from '@angular/common';
   selector: 'app-root',
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     HeaderComponent,
     MatFabButton,
