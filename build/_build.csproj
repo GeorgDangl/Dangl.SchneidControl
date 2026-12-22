@@ -14,7 +14,7 @@
     <PackageReference Include="Nuke.Common" Version="9.0.4" />
     <PackageReference Include="Nuke.GitHub" Version="7.0.0" />
     <PackageDownload Include="GitVersion.Tool" Version="[5.12.0]" />
-    <PackageReference Include="NSwag.MSBuild" Version="14.5.0">
+    <PackageReference Include="NSwag.MSBuild" Version="14.8.0">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
     </PackageReference>
