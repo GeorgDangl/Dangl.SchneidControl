@@ -1,31 +1,30 @@
-using Nuke.Common;
-using Nuke.Common.CI.GitHubActions;
-using Nuke.Common.Git;
-using Nuke.Common.IO;
-using Nuke.Common.ProjectModel;
-using Nuke.Common.Tooling;
-using Nuke.Common.Tools.Docker;
-using Nuke.Common.Tools.DotNet;
-using Nuke.Common.Tools.GitVersion;
-using Nuke.Common.Tools.Npm;
-using Nuke.Common.Utilities.Collections;
+using Fallout.Common;
+using Fallout.Common.Git;
+using Fallout.Common.IO;
+using Fallout.Common.ProjectModel;
+using Fallout.Common.Tooling;
+using Fallout.Common.Tools.Docker;
+using Fallout.Common.Tools.DotNet;
+using Fallout.Common.Tools.GitVersion;
+using Fallout.Common.Tools.Npm;
+using Fallout.Common.Utilities.Collections;
+using Fallout.GitHub;
 using System;
-using static Nuke.Common.Tools.Docker.DockerTasks;
-using static Nuke.Common.Tools.DotNet.DotNetTasks;
-using static Nuke.Common.Tools.Npm.NpmTasks;
-using static Nuke.GitHub.GitHubTasks;
-using static Nuke.Common.ChangeLog.ChangelogTasks;
 using System.Linq;
-using Nuke.GitHub;
+using static Fallout.Common.ChangeLog.ChangelogTasks;
+using static Fallout.Common.Tools.Docker.DockerTasks;
+using static Fallout.Common.Tools.DotNet.DotNetTasks;
+using static Fallout.Common.Tools.Npm.NpmTasks;
+using static Fallout.GitHub.GitHubTasks;
 
-class Build : NukeBuild
+class Build : FalloutBuild
 {
     public static int Main() => Execute<Build>(x => x.Compile);
 
     [Parameter("Configuration to build - Default is 'Debug' (local) or 'Release' (server)")]
     readonly Configuration Configuration = IsLocalBuild ? Configuration.Debug : Configuration.Release;
 
-    [GitVersion(Framework = "net7.0")] GitVersion GitVersion;
+    [GitVersion(Framework = "net11.0")] GitVersion GitVersion;
 
     AbsolutePath SourceDirectory => RootDirectory / "src";
     AbsolutePath OutputDirectory => RootDirectory / "output";
@@ -41,6 +40,7 @@ class Build : NukeBuild
     [Parameter] readonly string PublicDockerRegistryUsername;
     [Parameter] readonly string PublicDockerRegistryPassword;
     [Parameter] readonly string PublicDockerOrganization = "dangl";
+    [Parameter] readonly string GitHubAuthenticationToken;
 
     Target Clean => _ => _
         .Before(Restore)
@@ -54,9 +54,7 @@ class Build : NukeBuild
         .Executes(() =>
         {
             var buildDate = DateTime.UtcNow;
-
             var filePath = SourceDirectory / "Dangl.SchneidControl" / "VersionsService.cs";
-
             var currentDateUtc = $"new DateTime({buildDate.Year}, {buildDate.Month}, {buildDate.Day}, {buildDate.Hour}, {buildDate.Minute}, {buildDate.Second}, DateTimeKind.Utc)";
 
             var content = $@"using System;
@@ -90,10 +88,7 @@ namespace Dangl.SchneidControl
     Target Compile => _ => _
         .DependsOn(Restore)
         .DependsOn(GenerateVersion)
-        .Executes(() =>
-        {
-            CompileBackend();
-        });
+        .Executes(CompileBackend);
 
     void CompileBackend()
     {
@@ -111,7 +106,7 @@ namespace Dangl.SchneidControl
         .DependsOn(Restore)
         .Executes(() =>
         {
-            CompileBackend(); // Need that with newer NSwag so the project outputs are present
+            CompileBackend();
             var nSwagConfigPath = SourceDirectory / "dangl-schneid-control" / "src" / "nswag.json";
             var nSwagToolPath = NuGetToolPathResolver.GetPackageExecutable("NSwag.MSBuild", "tools/Net90/dotnet-nswag.dll");
 
@@ -123,12 +118,7 @@ namespace Dangl.SchneidControl
 
     Target FrontEndRestore => _ => _
         .After(Clean)
-        .Executes(() =>
-        {
-            (SourceDirectory / "dangl-schneid-control" / "node_modules").CreateOrCleanDirectory();
-            (SourceDirectory / "dangl-schneid-control" / "node_modules").DeleteDirectory();
-            Npm("ci", SourceDirectory / "dangl-schneid-control");
-        });
+        .Executes(() => Npm("ci", SourceDirectory / "dangl-schneid-control"));
 
     Target BuildFrontend => _ => _
         .DependsOn(BuildFrontendSwaggerClient)
@@ -171,7 +161,6 @@ namespace Dangl.SchneidControl
         .Requires(() => Configuration == "Release")
         .Executes(() =>
         {
-
             (SourceDirectory / "Dangl.SchneidControl" / "Dockerfile").Copy(OutputDirectory / "Dockerfile", ExistsPolicy.FileOverwrite);
 
             DockerBuild(c => c
@@ -225,10 +214,32 @@ namespace Dangl.SchneidControl
             }
         });
 
+    Target PublishGitHubRelease => _ => _
+        .Requires(() => GitHubAuthenticationToken)
+        .OnlyWhenDynamic(() => IsOnBranch("main"))
+        .After(PushDocker)
+        .Executes(async () =>
+        {
+            var releaseTag = $"v{GitVersion.MajorMinorPatch}";
+            var changeLogSectionEntries = ExtractChangelogSectionNotes(ChangeLogFile);
+            var latestChangeLog = changeLogSectionEntries
+                .Aggregate((current, next) => current + Environment.NewLine + next);
+            var completeChangeLog = $"## {releaseTag}" + Environment.NewLine + latestChangeLog;
+            var repositoryInfo = GetGitHubRepositoryInfo(GitRepository);
+
+            await PublishRelease(x => x
+                .SetCommitSha(GitVersion.Sha)
+                .SetReleaseNotes(completeChangeLog)
+                .SetRepositoryName(repositoryInfo.repositoryName)
+                .SetRepositoryOwner(repositoryInfo.gitHubOwner)
+                .SetTag(releaseTag)
+                .SetToken(GitHubAuthenticationToken));
+        });
+
     private void PushDockerWithTag(string tag, string dockerRegistryUrl, string targetDockerImageName)
     {
         DockerTag(c => c
-            .SetSourceImage(DockerImageName + ":" + "dev")
+            .SetSourceImage(DockerImageName + ":dev")
             .SetTargetImage($"{dockerRegistryUrl}/{targetDockerImageName}:{tag}".ToLowerInvariant()));
         DockerPush(c => c
             .SetName($"{dockerRegistryUrl}/{targetDockerImageName}:{tag}".ToLowerInvariant()));
@@ -237,7 +248,7 @@ namespace Dangl.SchneidControl
     private void PushPublicDockerWithTag(string tag, string targetDockerImageName)
     {
         DockerTag(c => c
-            .SetSourceImage(DockerImageName + ":" + "dev")
+            .SetSourceImage(DockerImageName + ":dev")
             .SetTargetImage($"{PublicDockerOrganization}/{targetDockerImageName}:{tag}".ToLowerInvariant()));
         DockerPush(c => c
             .SetName($"{PublicDockerOrganization}/{targetDockerImageName}:{tag}".ToLowerInvariant()));
@@ -247,28 +258,4 @@ namespace Dangl.SchneidControl
     {
         return GitVersion.BranchName.Equals(branchName) || GitVersion.BranchName.Equals($"origin/{branchName}");
     }
-
-    Target PublishGitHubRelease => _ => _
-         .OnlyWhenDynamic(() => IsOnBranch("main"))
-         .After(PushDocker)
-         .Executes(async () =>
-         {
-             Assert.NotNull(GitHubActions.Instance?.Token);
-             var releaseTag = $"v{GitVersion.MajorMinorPatch}";
-
-             var changeLogSectionEntries = ExtractChangelogSectionNotes(ChangeLogFile);
-             var latestChangeLog = changeLogSectionEntries
-                 .Aggregate((c, n) => c + Environment.NewLine + n);
-             var completeChangeLog = $"## {releaseTag}" + Environment.NewLine + latestChangeLog;
-
-             var repositoryInfo = GetGitHubRepositoryInfo(GitRepository);
-
-             await PublishRelease(x => x
-                     .SetCommitSha(GitVersion.Sha)
-                     .SetReleaseNotes(completeChangeLog)
-                     .SetRepositoryName(repositoryInfo.repositoryName)
-                     .SetRepositoryOwner(repositoryInfo.gitHubOwner)
-                     .SetTag(releaseTag)
-                     .SetToken(GitHubActions.Instance.Token));
-         });
 }

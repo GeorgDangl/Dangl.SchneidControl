@@ -12,22 +12,22 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v1
-      - name: Cache .nuke/temp, ~/.nuget/packages
+      - name: Cache .fallout/temp, ~/.nuget/packages
         uses: actions/cache@v3
         with:
           path: |
-            .nuke/temp
+            .fallout/temp
             ~/.nuget/packages
           key: ${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
       - uses: actions/setup-dotnet@v3
         with:
-          dotnet-version: '9.0'
-      - name: Run './build.cmd PushDocker+PublishGitHubRelease -Configuration Release'
-        run: ./build.cmd PushDocker+PublishGitHubRelease -Configuration Release
+          dotnet-version: '11.0.x'
+      - name: Run './build.cmd PushDocker PublishGitHubRelease -Configuration Release'
+        run: ./build.cmd PushDocker PublishGitHubRelease -Configuration Release
         env:
             DockerRegistryUrl: ghcr.io/${{github.repository_owner}}
             DockerRegistryUsername: ${{github.actor}}
             DockerRegistryPassword: ${{secrets.GITHUB_TOKEN}}
             PublicDockerRegistryUsername: ${{secrets.PUBLICDOCKERREGISTRYUSERNAME}}
             PublicDockerRegistryPassword: ${{secrets.PUBLICDOCKERREGISTRYPASSWORD}}
-            GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+            GitHubAuthenticationToken: ${{ secrets.GITHUB_TOKEN }}

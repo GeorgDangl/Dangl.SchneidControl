@@ -7,7 +7,7 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Dangl.SchneidControl", "src
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{3BE723FA-8507-4485-BEDA-67F3EF29A7B4}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "_build", "build\_build.csproj", "{C4FBCDE7-A119-4877-8A2E-E271BFC52F21}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "_build", "build\.build.csproj", "{C4FBCDE7-A119-4877-8A2E-E271BFC52F21}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{B6A5F937-0522-4DC4-9B8F-F39B54385B7C}"
 	ProjectSection(SolutionItems) = preProject
