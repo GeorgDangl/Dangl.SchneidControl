@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Security.Claims;
 using System.Text.Json;
@@ -16,7 +17,7 @@ namespace Dangl.SchneidControl.Tests;
 public class AuthenticationEndpointTests
 {
     [Fact]
-    public void AuthenticatedLogoutSignsOutCookieAndOidcSession()
+    public async Task AuthenticatedLocalLogoutSignsOutOnlyCookie()
     {
         var controller = new IdentityController(
             new AuthenticationSettings(),
@@ -34,13 +35,16 @@ public class AuthenticationEndpointTests
             }
         };
 
-        var result = Assert.IsType<Microsoft.AspNetCore.Mvc.SignOutResult>(
-            controller.Logout());
+        controller.HttpContext.RequestServices = new ServiceCollection()
+            .AddAuthentication()
+            .AddCookie()
+            .Services
+            .BuildServiceProvider();
 
-        Assert.Contains(CookieAuthenticationDefaults.AuthenticationScheme, result.AuthenticationSchemes);
-        Assert.Contains(OpenIdConnectDefaults.AuthenticationScheme, result.AuthenticationSchemes);
-        Assert.NotNull(result.Properties);
-        Assert.Equal("/identity/login", result.Properties.RedirectUri);
+        var result = await controller.LogoutAsync();
+
+        var redirect = Assert.IsType<LocalRedirectResult>(result);
+        Assert.Equal("/", redirect.Url);
     }
 
     [Theory]
