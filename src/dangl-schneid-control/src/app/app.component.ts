@@ -1,10 +1,9 @@
 import {
   ConfigurationClient,
   LogEntryType,
-  StatusClient,
 } from './generated-client/generated-client';
 
-import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy, DestroyRef } from '@angular/core';
 import { ConsumptionComponent } from './components/consumption/consumption.component';
 import { DashboardService } from './services/dashboard.service';
 import { DashboardValues } from './models/dashboard-values';
@@ -22,6 +21,10 @@ import { HeatingCircuitStatusComponent } from './components/heating-circuit-stat
 import { BoolValueComponent } from './components/bool-value/bool-value.component';
 import { DecimalValueComponent } from './components/decimal-value/decimal-value.component';
 import { AsyncPipe } from '@angular/common';
+import { AuthenticationService } from './services/authentication.service';
+import { AuthenticationStateService } from './services/authentication-state.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatButton } from '@angular/material/button';
 
 @Component({
   selector: 'app-root',
@@ -38,13 +41,16 @@ import { AsyncPipe } from '@angular/common';
     BoolValueComponent,
     DecimalValueComponent,
     AsyncPipe,
+    MatButton,
   ],
 })
 export class AppComponent {
   private dashboardService = inject(DashboardService);
   private matDialog = inject(MatDialog);
   private configurationClient = inject(ConfigurationClient);
-  private statusClient = inject(StatusClient);
+  private authenticationService = inject(AuthenticationService);
+  private authenticationState = inject(AuthenticationStateService);
+  private destroyRef = inject(DestroyRef);
 
 
   private lastValues: DashboardValues | null = null;
@@ -53,16 +59,64 @@ export class AppComponent {
   statsAreAvailable = false;
   logEntryTypes = LogEntryType;
   visibleStats: LogEntryType | null = null;
+  authenticationEnabled = true;
+  sessionLoaded = false;
+  isAuthenticated = false;
+  canRead = false;
+  canWrite = false;
+  userName?: string;
+  private dashboardStarted = false;
 
   ngOnInit(): void {
-    this.setDashboardLoading();
-    this.statusClient.getStatus().subscribe((status) => {
-      this.statsAreAvailable = status.statsEnabled;
+    this.authenticationState.session$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((session) => {
+        if (!session) {
+          return;
+        }
+
+        this.sessionLoaded = true;
+        this.authenticationEnabled = session.authenticationEnabled;
+        this.isAuthenticated = session.isAuthenticated;
+        this.canRead = session.canRead;
+        this.canWrite = session.canWrite;
+        this.userName = session.userName;
+        this.statsAreAvailable = session.statsEnabled;
+
+        if (this.canRead && !this.dashboardStarted) {
+          this.dashboardStarted = true;
+          this.setDashboardLoading();
+        }
+      });
+
+    this.authenticationState.unauthorized$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((version) => {
+        if (version > 0) {
+          this.authenticationService.loadSession().subscribe();
+        }
+      });
+
+    this.authenticationService.loadSession().subscribe();
+  }
+
+  login(): void {
+    this.authenticationService.login();
+  }
+
+  logout(): void {
+    this.authenticationService.logout().subscribe(() => {
+      this.authenticationService.loadSession().subscribe();
     });
   }
 
   private setDashboardLoading(): void {
     const timerAction = () => {
+      if (!this.canRead) {
+        this.dashboardStarted = false;
+        return;
+      }
+
       this.loadDashboardValues(() => {
         setTimeout(() => {
           timerAction();
@@ -100,7 +154,7 @@ export class AppComponent {
   }
 
   bufferTemperatureEditRequested(): void {
-    if (!this.lastValues) {
+    if (!this.lastValues || !this.canWrite) {
       return;
     }
 
@@ -129,7 +183,7 @@ export class AppComponent {
   }
 
   boilerTemperatureEditRequested(): void {
-    if (!this.lastValues) {
+    if (!this.lastValues || !this.canWrite) {
       return;
     }
 
@@ -180,6 +234,10 @@ export class AppComponent {
   }
 
   openSettings(): void {
+    if (!this.canWrite) {
+      return;
+    }
+
     // We want to open the settings component
     this.matDialog.open(SettingsComponent, {
       panelClass: 'settings-dialog',

@@ -1,8 +1,19 @@
 <dangl-header logoInitials="DS" prefix="Dangl." postfix="SchneidControl">
-  <button mat-fab (click)="openSettings()">
-    <mat-icon>settings</mat-icon>
-  </button>
-  @if (isLoading) {
+  @if (sessionLoaded && authenticationEnabled && !isAuthenticated) {
+    <button mat-button (click)="login()">Anmelden</button>
+  }
+  @if (sessionLoaded && isAuthenticated) {
+    @if (userName) {
+      <span class="user-name">{{ userName }}</span>
+    }
+    <button mat-button (click)="logout()">Abmelden</button>
+  }
+  @if (canWrite) {
+    <button mat-fab (click)="openSettings()">
+      <mat-icon>settings</mat-icon>
+    </button>
+  }
+  @if (!sessionLoaded || isLoading) {
     <mat-progress-spinner
       mode="indeterminate"
       color="accent"
@@ -10,11 +21,15 @@
   }
 </dangl-header>
 
+@if (!sessionLoaded) {
+  <div class="session-message">Sitzung wird geladen…</div>
+} @else if (canRead) {
 <div class="main-content">
   <app-transfer-station-status
     class="value-card"
     label="Betriebsart"
     [value]="(dashboardValues$ | async)?.transferStationStatus || null"
+    [canWrite]="canWrite"
     (onStatusChanged)="transferStationStatusChanged()"
   ></app-transfer-station-status>
   <app-heating-circuit-status
@@ -213,7 +228,7 @@
     label="Pufferspeicher Soll"
     [decimalPlaces]="1"
     [value]="(dashboardValues$ | async)?.targetBufferTemperature || null"
-    [canEdit]="true"
+    [canEdit]="canWrite"
     (onEditRequested)="bufferTemperatureEditRequested()"
   ></app-decimal-value>
   <app-decimal-value
@@ -221,7 +236,12 @@
     label="Warmwasserspeicher Soll"
     [decimalPlaces]="1"
     [value]="(dashboardValues$ | async)?.targetBoilerTemperature || null"
-    [canEdit]="true"
+    [canEdit]="canWrite"
     (onEditRequested)="boilerTemperatureEditRequested()"
   ></app-decimal-value>
 </div>
+} @else if (authenticationEnabled && !isAuthenticated) {
+  <div class="session-message">Bitte melden Sie sich an, um die Daten zu sehen.</div>
+} @else {
+  <div class="session-message">Ihr Konto hat keinen Lesezugriff auf SchneidControl.</div>
+}
