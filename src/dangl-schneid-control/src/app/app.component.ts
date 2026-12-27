@@ -25,6 +25,8 @@ import { AuthenticationService } from './services/authentication.service';
 import { AuthenticationStateService } from './services/authentication-state.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
+import { MatMenu, MatMenuTrigger } from '@angular/material/menu';
+import { DatePipe } from '@angular/common';
 
 @Component({
   selector: 'app-root',
@@ -42,6 +44,9 @@ import { MatButton } from '@angular/material/button';
     DecimalValueComponent,
     AsyncPipe,
     MatButton,
+    MatMenu,
+    MatMenuTrigger,
+    DatePipe,
   ],
 })
 export class AppComponent {
@@ -65,6 +70,8 @@ export class AppComponent {
   canRead = false;
   canWrite = false;
   userName?: string;
+  buildVersion?: string;
+  buildDateUtc?: string;
   private dashboardStarted = false;
 
   ngOnInit(): void {
@@ -81,6 +88,8 @@ export class AppComponent {
         this.canRead = session.canRead;
         this.canWrite = session.canWrite;
         this.userName = session.userName;
+        this.buildVersion = session.buildVersion;
+        this.buildDateUtc = session.buildDateUtc;
         this.statsAreAvailable = session.statsEnabled;
 
         if (this.canRead && !this.dashboardStarted) {

@@ -14,6 +14,10 @@ namespace Dangl.SchneidControl.Models.Controllers.Identity
 
         public string? UserName { get; set; }
 
+        public string? BuildVersion { get; set; }
+
+        public DateTime? BuildDateUtc { get; set; }
+
         public string AntiforgeryToken { get; set; }
     }
 }

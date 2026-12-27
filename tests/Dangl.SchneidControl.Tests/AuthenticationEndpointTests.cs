@@ -122,6 +122,12 @@ public class AuthenticationEndpointTests
         Assert.False(document.RootElement.GetProperty("isAuthenticated").GetBoolean());
         Assert.False(document.RootElement.GetProperty("canRead").GetBoolean());
         Assert.False(document.RootElement.GetProperty("canWrite").GetBoolean());
+        Assert.Equal(
+            System.Text.Json.JsonValueKind.Null,
+            document.RootElement.GetProperty("buildVersion").ValueKind);
+        Assert.Equal(
+            System.Text.Json.JsonValueKind.Null,
+            document.RootElement.GetProperty("buildDateUtc").ValueKind);
         Assert.False(string.IsNullOrWhiteSpace(
             document.RootElement.GetProperty("antiforgeryToken").GetString()));
     }

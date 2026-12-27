@@ -33,14 +33,12 @@ mat-progress-spinner {
   max-height: 90%;
 }
 
-.user-name {
-  color: white;
-  font-weight: 500;
-  margin-right: 12px;
-}
-
 .session-action {
   margin-left: 6px;
+}
+
+.user-menu-trigger {
+  --mdc-protected-button-container-color: rgba(255, 255, 255, 0.94);
 }
 
 .logout-action {
@@ -51,6 +49,18 @@ mat-progress-spinner {
 
 .session-action mat-icon {
   margin-right: 6px;
+}
+
+.build-info {
+  display: grid;
+  gap: 4px 16px;
+  grid-template-columns: auto auto;
+  min-width: 240px;
+  padding: 14px 18px;
+}
+
+.build-info-label {
+  color: rgba(0, 0, 0, 0.62);
 }
 
 .session-message {
