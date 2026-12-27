@@ -22,7 +22,7 @@ namespace Dangl.SchneidControl.Services
             var shortValue = Convert.ToInt16(targetTemperature);
             if (shortValue < 50 || shortValue > 70)
             {
-                return RepositoryResult.Fail("Please specify a range between 50 and 65");
+                return RepositoryResult.Fail("Please specify a range between 50 and 70");
             }
 
             try

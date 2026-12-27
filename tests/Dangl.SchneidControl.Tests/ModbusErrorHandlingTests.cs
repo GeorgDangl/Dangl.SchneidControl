@@ -5,6 +5,22 @@ namespace Dangl.SchneidControl.Tests;
 
 public class ModbusErrorHandlingTests
 {
+    [Theory]
+    [InlineData(49)]
+    [InlineData(71)]
+    public async Task BoilerTemperatureRejectsValuesOutsideConfiguredRange(decimal value)
+    {
+        using var manager = new ModbusConnectionManager("127.0.0.1", 1);
+        var repository = new SchneidWriteRepository(
+            manager,
+            new TestLogger<SchneidWriteRepository>());
+
+        var result = await repository.SetTargetBoilerTemperatureAsync(value);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("Please specify a range between 50 and 70", result.ErrorMessage);
+    }
+
     [Fact]
     public async Task ReadErrorsAreLoggedWithoutExposingExceptionDetails()
     {

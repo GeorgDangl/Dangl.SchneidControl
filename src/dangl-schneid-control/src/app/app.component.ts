@@ -192,7 +192,7 @@ export class AppComponent {
         data: {
           currentValue: this.lastValues.targetBoilerTemperature.value,
           min: 50,
-          max: 65,
+          max: 70,
           label: 'Warmwasserspeicher Soll',
           unit: this.lastValues.targetBoilerTemperature.unit,
         },
