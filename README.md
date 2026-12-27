@@ -84,3 +84,5 @@ Disabling authentication is intended only for a strictly isolated management net
 ![Data Logging](./docs/images/data_logging.png)
 
 Log data can optionally be exported to Excel or CSV.
+
+Older logs may show heating circuit 1's pump state under both circuit labels. The fix applies to new samples only; earlier circuit 2 pump readings cannot be recovered from those logs.
