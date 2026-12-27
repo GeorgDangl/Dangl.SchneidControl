@@ -4,6 +4,34 @@ This is an app that allows you to visualize and control a Schneid MR12 district 
 
 It's available on DockerHub: <https://hub.docker.com/r/dangl/dangl-schneid-control>
 
+## Security and network deployment
+
+The application can read operational data and change controller setpoints and modes. Never expose the application directly to the internet. The Modbus/TCP connection should also remain on a private, firewalled network.
+
+The container runs as an unprivileged user and listens on port `8080`. Publish it only on a loopback or management interface unless a TLS reverse proxy is placed in front of it:
+
+```sh
+docker run --rm \
+  -e SchneidModbusIpAddress=192.0.2.10 \
+  -e SchneidModbusTcpPort=502 \
+  -p 127.0.0.1:8080:8080 \
+  dangl/dangl-schneid-control:latest
+```
+
+For a TLS reverse proxy, publish the container only to loopback or to a private container network consumed by the proxy. Terminate HTTPS at the trusted proxy and configure forwarded headers to trust only that proxy. Do not trust forwarded headers from arbitrary clients. The proxy should require authentication consistently if the application-level authentication is intentionally disabled.
+
+Authentication cookies use ASP.NET Core data-protection keys. Mount `/home/schneid/.aspnet` as persistent storage in containerized deployments to preserve session-key validity across image replacement or restart:
+
+```sh
+docker run --rm \
+  -v schneid-control-keys:/home/schneid/.aspnet \
+  ... \
+  -p 127.0.0.1:8080:8080 \
+  dangl/dangl-schneid-control:latest
+```
+
+When `DatabaseLoggingFilePath` is configured, its directory must be writable by UID/GID `10001` and should be mounted from persistent storage. Do not expose the container's Modbus network through the same internet-facing ingress.
+
 ## Configuration
 
 To run the Docker container, you need to specify these environment variables:
