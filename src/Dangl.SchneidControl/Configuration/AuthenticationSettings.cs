@@ -21,6 +21,8 @@ namespace Dangl.SchneidControl.Configuration
 
         public string AccessClaimType { get; set; } = "schneid_control_access";
 
+        public string JwtAccessClaimType { get; set; } = "client_schneid_control_access";
+
         public string ReadClaimValue { get; set; } = "read";
 
         public string WriteClaimValue { get; set; } = "read-write";
@@ -30,15 +32,23 @@ namespace Dangl.SchneidControl.Configuration
         public bool HasReadAccess(ClaimsPrincipal user)
         {
             return user.Identity?.IsAuthenticated == true
-                && user.Claims.Any(claim =>
-                    claim.Type == AccessClaimType
-                    && (claim.Value == ReadClaimValue || claim.Value == WriteClaimValue));
+                && GetAccessClaimValues(user).Any(value =>
+                    value == ReadClaimValue || value == WriteClaimValue);
         }
 
         public bool HasWriteAccess(ClaimsPrincipal user)
         {
             return user.Identity?.IsAuthenticated == true
-                && user.HasClaim(AccessClaimType, WriteClaimValue);
+                && GetAccessClaimValues(user).Contains(WriteClaimValue);
+        }
+
+        private IEnumerable<string> GetAccessClaimValues(ClaimsPrincipal user)
+        {
+            return user.Claims
+                .Where(claim =>
+                    claim.Type == AccessClaimType
+                    || claim.Type == JwtAccessClaimType)
+                .Select(claim => claim.Value);
         }
 
         public void Validate()
@@ -65,6 +75,7 @@ namespace Dangl.SchneidControl.Configuration
             }
 
             if (string.IsNullOrWhiteSpace(AccessClaimType)
+                || string.IsNullOrWhiteSpace(JwtAccessClaimType)
                 || string.IsNullOrWhiteSpace(ReadClaimValue)
                 || string.IsNullOrWhiteSpace(WriteClaimValue)
                 || !Scopes.Contains("openid", StringComparer.Ordinal)
