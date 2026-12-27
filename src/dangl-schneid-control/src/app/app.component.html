@@ -17,6 +17,18 @@
       </button>
       <mat-menu #userMenu="matMenu">
         <div class="build-info" role="presentation">
+          <span class="build-info-label">Benutzer</span>
+          <strong>{{ userName }}</strong>
+          <span class="build-info-label">Authentifizierung</span>
+          <strong>{{
+            authenticationEnabled ? 'Aktiviert' : 'Deaktiviert'
+          }}</strong>
+          <span class="build-info-label">Lesezugriff</span>
+          <strong>{{ canRead ? 'Ja' : 'Nein' }}</strong>
+          <span class="build-info-label">Schreibzugriff</span>
+          <strong>{{ canWrite ? 'Ja' : 'Nein' }}</strong>
+          <span class="build-info-label">Statistik</span>
+          <strong>{{ statsAreAvailable ? 'Aktiviert' : 'Deaktiviert' }}</strong>
           <span class="build-info-label">Version</span>
           <strong>{{ buildVersion || 'Unbekannt' }}</strong>
           <span class="build-info-label">Build-Datum</span>
