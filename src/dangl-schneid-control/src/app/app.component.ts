@@ -105,9 +105,7 @@ export class AppComponent {
   }
 
   logout(): void {
-    this.authenticationService.logout().subscribe(() => {
-      this.authenticationService.loadSession().subscribe();
-    });
+    this.authenticationService.logout();
   }
 
   private setDashboardLoading(): void {

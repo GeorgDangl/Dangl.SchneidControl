@@ -2,7 +2,7 @@
   @if (sessionLoaded && authenticationEnabled && !isAuthenticated) {
     <button mat-button (click)="login()">Anmelden</button>
   }
-  @if (sessionLoaded && isAuthenticated) {
+  @if (sessionLoaded && authenticationEnabled && isAuthenticated) {
     @if (userName) {
       <span class="user-name">{{ userName }}</span>
     }

@@ -24,7 +24,24 @@ export class AuthenticationService {
     );
   }
 
-  logout() {
-    return this.http.post<void>('/identity/logout', null);
+  logout(): void {
+    const session = this.state.session;
+    if (!session?.authenticationEnabled) {
+      window.location.assign('/');
+      return;
+    }
+
+    const form = document.createElement('form');
+    form.method = 'post';
+    form.action = '/identity/logout';
+
+    const token = document.createElement('input');
+    token.type = 'hidden';
+    token.name = '__RequestVerificationToken';
+    token.value = session.antiforgeryToken;
+    form.appendChild(token);
+
+    document.body.appendChild(form);
+    form.submit();
   }
 }

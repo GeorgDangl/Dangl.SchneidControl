@@ -65,14 +65,21 @@ namespace Dangl.SchneidControl.Controllers
         }
 
         [HttpPost("logout")]
-        public async Task<IActionResult> LogoutAsync()
+        public IActionResult Logout()
         {
-            if (_settings.Enabled)
+            if (!_settings.Enabled || User.Identity?.IsAuthenticated != true)
             {
-                await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                return LocalRedirect("/");
             }
 
-            return NoContent();
+            var properties = new AuthenticationProperties
+            {
+                RedirectUri = "/identity/login"
+            };
+            return SignOut(
+                properties,
+                CookieAuthenticationDefaults.AuthenticationScheme,
+                OpenIdConnectDefaults.AuthenticationScheme);
         }
     }
 }

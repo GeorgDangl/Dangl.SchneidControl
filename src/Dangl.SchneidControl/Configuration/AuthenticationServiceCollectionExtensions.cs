@@ -93,6 +93,7 @@ namespace Dangl.SchneidControl.Configuration
                 options.ClientId = settings.ClientId;
                 options.ClientSecret = settings.ClientSecret;
                 options.CallbackPath = "/signin-oidc";
+                options.SignedOutCallbackPath = "/signout-callback-oidc";
                 options.ResponseType = OpenIdConnectResponseType.Code;
                 options.UsePkce = true;
                 options.GetClaimsFromUserInfoEndpoint = true;

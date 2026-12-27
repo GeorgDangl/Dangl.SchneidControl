@@ -1,13 +1,48 @@
 using Dangl.SchneidControl.Configuration;
+using Dangl.SchneidControl.Controllers;
+using Dangl.SchneidControl.Services;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using System.Net;
+using System.Security.Claims;
 using System.Text.Json;
 
 namespace Dangl.SchneidControl.Tests;
 
 public class AuthenticationEndpointTests
 {
+    [Fact]
+    public void AuthenticatedLogoutSignsOutCookieAndOidcSession()
+    {
+        var controller = new IdentityController(
+            new AuthenticationSettings(),
+            new StatsEnabledService(false))
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    User = new ClaimsPrincipal(
+                        new ClaimsIdentity(
+                            [],
+                            authenticationType: CookieAuthenticationDefaults.AuthenticationScheme))
+                }
+            }
+        };
+
+        var result = Assert.IsType<Microsoft.AspNetCore.Mvc.SignOutResult>(
+            controller.Logout());
+
+        Assert.Contains(CookieAuthenticationDefaults.AuthenticationScheme, result.AuthenticationSchemes);
+        Assert.Contains(OpenIdConnectDefaults.AuthenticationScheme, result.AuthenticationSchemes);
+        Assert.NotNull(result.Properties);
+        Assert.Equal("/identity/login", result.Properties.RedirectUri);
+    }
+
     [Theory]
     [InlineData("/api/values/outer-temperature", "GET")]
     [InlineData("/api/config/target-boiler-temperature?targetTemperature=68", "POST")]
@@ -113,7 +148,8 @@ public class AuthenticationEndpointTests
         using var request = new HttpRequestMessage(HttpMethod.Post, "/identity/logout");
         request.Headers.Add("X-CSRF-TOKEN", token);
         using var validResponse = await client.SendAsync(request);
-        Assert.Equal(HttpStatusCode.NoContent, validResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, validResponse.StatusCode);
+        Assert.Equal("/", validResponse.Headers.Location?.OriginalString);
     }
 
     private static WebApplicationFactory<Program> CreateFactory(bool authenticationEnabled = true)
