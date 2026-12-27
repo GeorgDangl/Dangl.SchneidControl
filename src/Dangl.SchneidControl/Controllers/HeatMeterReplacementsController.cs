@@ -13,10 +13,14 @@ namespace Dangl.SchneidControl.Controllers
     public class HeatMeterReplacementsController : ControllerBase
     {
         private readonly DataLoggingContext _context;
+        private readonly ILogger<HeatMeterReplacementsController> _logger;
 
-        public HeatMeterReplacementsController(DataLoggingContext context)
+        public HeatMeterReplacementsController(
+            DataLoggingContext context,
+            ILogger<HeatMeterReplacementsController> logger)
         {
             _context = context;
+            _logger = logger;
         }
 
         [HttpGet("")]
@@ -53,6 +57,11 @@ namespace Dangl.SchneidControl.Controllers
 
             _context.HeatMeterReplacements.Remove(existingEntry!);
             await _context.SaveChangesAsync();
+            _logger.LogInformation(
+                "Heat meter replacement deleted: actor={Actor}, authenticationType={AuthenticationType}, replacementId={ReplacementId}",
+                User.GetAuditIdentifier(),
+                User.Identity?.AuthenticationType ?? "disabled",
+                existingEntry.Id);
             return NoContent();
         }
 
@@ -61,14 +70,23 @@ namespace Dangl.SchneidControl.Controllers
         [ProducesResponseType((int)HttpStatusCode.NoContent)]
         public async Task<IActionResult> CreateHeatMeterReplacemenetAsync([FromBody] CreateHeatMeterReplacement createModel)
         {
-            _context.HeatMeterReplacements.Add(new HeatMeterReplacement
+            var heatMeterReplacement = new HeatMeterReplacement
             {
                 InitialValue = createModel.InitialValue * 10,
                 OldMeterValue = createModel.OldMeterValue * 10  ,
                 ReplacedAtUtc = createModel.ReplacedAtUtc
-            });
+            };
+            _context.HeatMeterReplacements.Add(heatMeterReplacement);
 
             await _context.SaveChangesAsync();
+            _logger.LogInformation(
+                "Heat meter replacement created: actor={Actor}, authenticationType={AuthenticationType}, replacementId={ReplacementId}, initialValue={InitialValue}, oldMeterValue={OldMeterValue}, replacedAtUtc={ReplacedAtUtc}",
+                User.GetAuditIdentifier(),
+                User.Identity?.AuthenticationType ?? "disabled",
+                heatMeterReplacement.Id,
+                heatMeterReplacement.InitialValue,
+                heatMeterReplacement.OldMeterValue,
+                heatMeterReplacement.ReplacedAtUtc);
             return NoContent();
         }
     }
