@@ -54,6 +54,7 @@ Authentication is enabled by default and must be configured with the standard Op
 | `Authentication__ClientId`        | Yes      | The registered OIDC client ID.                                              |
 | `Authentication__ClientSecret`    | Yes      | The registered OIDC client secret.                                          |
 | `Authentication__AccessClaimType` | No       | Access claim type; defaults to `schneid_control_access`.                    |
+| `Authentication__JwtAccessClaimType` | No    | Service-client claim type; defaults to `client_schneid_control_access`.    |
 | `Authentication__ReadClaimValue`  | No       | Read-only value; defaults to `read`.                                        |
 | `Authentication__WriteClaimValue` | No       | Read/write value; defaults to `read-write`.                                |
 | `Authentication__Scopes__0`       | No       | Repeat for configured OIDC scopes; defaults to `openid` and `profile`.     |
@@ -62,7 +63,7 @@ Authentication is enabled by default and must be configured with the standard Op
 | `Authentication__ApiAudience`     | No       | Validates and imports application claims from the BFF access token.          |
 | `Authentication__Enabled`         | No       | Must be explicitly set to `false` to disable all application authorization. |
 
-The configured claim can be included in the authenticated user's ID token or OIDC user-info response. Dangl.Identity API scopes emit such claims in access tokens; configure `Authentication__Scopes__2=schneid_control` and `Authentication__ApiAudience=schneid_control` to validate that access token and copy only `schneid_control_access` into the server-side cookie. The access token itself is not exposed to the browser. `read` grants access to every read endpoint, while `read-write` grants every read and write endpoint. For JWT clients, the access token must carry the same configured claim. The application does not synchronize users or persist identity data.
+The configured claim can be included in the authenticated user's ID token or OIDC user-info response. Dangl.Identity API scopes emit such claims in access tokens; configure `Authentication__Scopes__2=schneid_control` and `Authentication__ApiAudience=schneid_control` to validate that access token and copy only `schneid_control_access` into the server-side cookie. The access token itself is not exposed to the browser. `read` grants access to every read endpoint, while `read-write` grants every read and write endpoint. For JWT clients, Dangl.Identity prefixes client claims with `client_`, so the default service-client claim type is `client_schneid_control_access`. The application does not synchronize users or persist identity data.
 
 When authentication is enabled, the browser login endpoint is `/identity/login` and the OIDC callback path is `/signin-oidc`. The identity provider must register the callback URL for every deployment. The bundled Angular application obtains its current permissions and an antiforgery token from `/identity/session`. Unsafe requests use the `X-CSRF-TOKEN` header, while bearer-token requests are exempt from cookie antiforgery validation.
 

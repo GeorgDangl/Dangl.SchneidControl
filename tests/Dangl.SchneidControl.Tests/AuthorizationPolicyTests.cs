@@ -34,6 +34,19 @@ public class AuthorizationPolicyTests
     }
 
     [Fact]
+    public async Task JwtClientClaimIsAllowedForWrite()
+    {
+        var authorization = GetAuthorizationService();
+
+        var result = await authorization.AuthorizeAsync(
+            CreatePrincipal("client_schneid_control_access", "read-write"),
+            resource: null,
+            policyName: AuthenticationConstants.WritePolicy);
+
+        Assert.True(result.Succeeded);
+    }
+
+    [Fact]
     public async Task ReadClaimIsRejectedForWrite()
     {
         var authorization = GetAuthorizationService();
