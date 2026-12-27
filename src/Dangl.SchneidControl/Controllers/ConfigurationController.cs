@@ -14,10 +14,14 @@ namespace Dangl.SchneidControl.Controllers
     public class ConfigurationController : ControllerBase
     {
         private readonly ISchneidWriteRepository _schneidWriteRepository;
+        private readonly ILogger<ConfigurationController> _logger;
 
-        public ConfigurationController(ISchneidWriteRepository schneidWriteRepository)
+        public ConfigurationController(
+            ISchneidWriteRepository schneidWriteRepository,
+            ILogger<ConfigurationController> logger)
         {
             _schneidWriteRepository = schneidWriteRepository;
+            _logger = logger;
         }
 
         [HttpPost("transfer-station-mode")]
@@ -36,6 +40,13 @@ namespace Dangl.SchneidControl.Controllers
                 return BadRequest(new ApiError(repoResult.ErrorMessage));
             }
 
+            _logger.LogInformation(
+                "Control operation succeeded: actor={Actor}, authenticationType={AuthenticationType}, operation={Operation}, register={Register}, value={Value}",
+                User.GetAuditIdentifier(),
+                User.Identity?.AuthenticationType ?? "disabled",
+                "SetTransferStationMode",
+                215,
+                (int)transferStationMode);
             return NoContent();
         }
 
@@ -50,6 +61,13 @@ namespace Dangl.SchneidControl.Controllers
                 return BadRequest(new ApiError(repoResult.ErrorMessage));
             }
 
+            _logger.LogInformation(
+                "Control operation succeeded: actor={Actor}, authenticationType={AuthenticationType}, operation={Operation}, register={Register}, value={Value}",
+                User.GetAuditIdentifier(),
+                User.Identity?.AuthenticationType ?? "disabled",
+                "SetTargetBoilerTemperature",
+                80,
+                targetTemperature);
             return NoContent();
         }
 
@@ -64,6 +82,13 @@ namespace Dangl.SchneidControl.Controllers
                 return BadRequest(new ApiError(repoResult.ErrorMessage));
             }
 
+            _logger.LogInformation(
+                "Control operation succeeded: actor={Actor}, authenticationType={AuthenticationType}, operation={Operation}, register={Register}, value={Value}",
+                User.GetAuditIdentifier(),
+                User.Identity?.AuthenticationType ?? "disabled",
+                "SetTargetBufferTemperature",
+                55,
+                targetTemperature);
             return NoContent();
         }
     }
