@@ -1,0 +1,133 @@
+using Dangl.SchneidControl.Configuration;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using System.Net;
+using System.Text.Json;
+
+namespace Dangl.SchneidControl.Tests;
+
+public class AuthenticationEndpointTests
+{
+    [Theory]
+    [InlineData("/api/values/outer-temperature", "GET")]
+    [InlineData("/api/config/target-boiler-temperature?targetTemperature=68", "POST")]
+    [InlineData("/api/heat-meter-replacements", "GET")]
+    [InlineData("/api/heat-meter-replacements?heatMeterReplacementId=1", "DELETE")]
+    public async Task ApiEndpointsRejectAnonymousRequests(string path, string method)
+    {
+        await using var factory = CreateFactory();
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+            BaseAddress = new Uri("https://localhost")
+        });
+
+        using var request = new HttpRequestMessage(new HttpMethod(method), path);
+        using var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task StatusEndpointIsAnonymousAndMinimal()
+    {
+        await using var factory = CreateFactory();
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/api/status");
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(document.RootElement.GetProperty("isHealthy").GetBoolean());
+        Assert.False(document.RootElement.TryGetProperty("environment", out _));
+        Assert.False(document.RootElement.TryGetProperty("statsEnabled", out _));
+    }
+
+    [Fact]
+    public async Task ProductionDoesNotExposeSwagger()
+    {
+        await using var factory = CreateFactory();
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+
+        using var response = await client.GetAsync("/swagger/swagger.json");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ExplicitlyDisabledAuthenticationAllowsControllerRequests()
+    {
+        await using var factory = CreateFactory(authenticationEnabled: false);
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+
+        using var response = await client.PostAsync(
+            "/api/config/transfer-station-mode?transferStationMode=999",
+            content: null);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task AnonymousSessionExposesPermissionsAndAntiforgeryToken()
+    {
+        await using var factory = CreateFactory();
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/identity/session");
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(document.RootElement.GetProperty("authenticationEnabled").GetBoolean());
+        Assert.False(document.RootElement.GetProperty("isAuthenticated").GetBoolean());
+        Assert.False(document.RootElement.GetProperty("canRead").GetBoolean());
+        Assert.False(document.RootElement.GetProperty("canWrite").GetBoolean());
+        Assert.False(string.IsNullOrWhiteSpace(
+            document.RootElement.GetProperty("antiforgeryToken").GetString()));
+    }
+
+    [Fact]
+    public async Task CookieAuthenticatedUnsafeRequestRequiresAntiforgeryToken()
+    {
+        await using var factory = CreateFactory();
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+
+        using var sessionResponse = await client.GetAsync("/identity/session");
+        using var sessionDocument = JsonDocument.Parse(
+            await sessionResponse.Content.ReadAsStringAsync());
+        var token = sessionDocument.RootElement
+            .GetProperty("antiforgeryToken")
+            .GetString();
+
+        using var invalidResponse = await client.PostAsync("/identity/logout", content: null);
+        Assert.Equal(HttpStatusCode.BadRequest, invalidResponse.StatusCode);
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/identity/logout");
+        request.Headers.Add("X-CSRF-TOKEN", token);
+        using var validResponse = await client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.NoContent, validResponse.StatusCode);
+    }
+
+    private static WebApplicationFactory<Program> CreateFactory(bool authenticationEnabled = true)
+    {
+        return new WebApplicationFactory<Program>()
+            .WithWebHostBuilder(builder =>
+            {
+                builder.UseEnvironment("Production");
+                builder.UseSetting("SchneidModbusIpAddress", "127.0.0.1");
+                builder.UseSetting("SchneidModbusTcpPort", "1502");
+                builder.UseSetting("Authentication:Enabled", authenticationEnabled.ToString());
+                builder.UseSetting("Authentication:Authority", "https://identity.example.test");
+                builder.UseSetting("Authentication:ClientId", "client");
+                builder.UseSetting("Authentication:ClientSecret", "secret");
+            });
+    }
+}

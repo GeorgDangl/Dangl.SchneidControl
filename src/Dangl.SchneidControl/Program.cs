@@ -3,13 +3,14 @@ using Dangl.SchneidControl.Configuration;
 using Dangl.SchneidControl.Data;
 using Dangl.SchneidControl.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Mvc.Authorization;
 using NSwag;
 using System.Text.Json.Serialization;
 using static Dangl.SchneidControl.Configuration.SchneidControlSettings;
 
 namespace Dangl.SchneidControl
 {
-    public static class Program
+    public class Program
     {
         public static async Task Main(string[] args)
         {
@@ -19,6 +20,13 @@ namespace Dangl.SchneidControl
 
             var app = builder.Build();
             ConfigureApp(app, builder.Environment);
+
+            var authenticationSettings = app.Services.GetRequiredService<AuthenticationSettings>();
+            if (!authenticationSettings.Enabled)
+            {
+                app.Logger.LogWarning(
+                    "Authentication is explicitly disabled. Only use this configuration on a strictly isolated management network.");
+            }
 
             if (shouldInitializeDatabase)
             {
@@ -37,6 +45,7 @@ namespace Dangl.SchneidControl
             var appConfig = configuration.Get<SchneidControlSettings>() ?? throw new AppConfigException("Failed to load configuration");
             appConfig.Validate();
 
+            services.AddSchneidControlAuthentication(appConfig.Authentication);
             services.AddSingleton<ModbusConnectionManager>(_ => new ModbusConnectionManager(appConfig.SchneidModbusIpAddress, appConfig.SchneidModbusTcpPort));
             services.AddTransient<ISchneidReadRepository, SchneidReadRepository>();
             services.AddTransient<ISchneidWriteRepository, SchneidWriteRepository>();
@@ -64,6 +73,13 @@ namespace Dangl.SchneidControl
             {
                 // We want to return 400 Bad Request for missing but required form files in controllers
                 o.Filters.Add(typeof(RequiredFormFileValidationFilter));
+                o.Filters.Add(new AuthorizeFilter(AuthenticationConstants.ReadPolicy));
+                o.Filters.Add(typeof(AntiforgeryValidationFilter));
+            });
+
+            services.AddAntiforgery(options =>
+            {
+                options.HeaderName = "X-CSRF-TOKEN";
             });
 
             services.AddMvc()
@@ -116,22 +132,34 @@ namespace Dangl.SchneidControl
         {
             app.UseForwardedHeaders();
 
-            app.UseOpenApi(c =>
+            if (environment.IsDevelopment())
             {
-                c.Path = "/swagger/swagger.json";
-                c.PostProcess = (doc, _) =>
+                app.UseOpenApi(c =>
                 {
-                    // This makes sure that Azure warmup requests that are sent via Http instead of Https
-                    // don't set the document schema to http only
-                    doc.Schemes = new List<OpenApiSchema> { OpenApiSchema.Https, OpenApiSchema.Http };
-                };
-            });
-            app.UseSwaggerUi(settings =>
+                    c.Path = "/swagger/swagger.json";
+                    c.PostProcess = (doc, _) =>
+                    {
+                        // This makes sure that Azure warmup requests that are sent via Http instead of Https
+                        // don't set the document schema to http only
+                        doc.Schemes = new List<OpenApiSchema> { OpenApiSchema.Https, OpenApiSchema.Http };
+                    };
+                });
+                app.UseSwaggerUi(settings =>
+                {
+                    settings.DocumentTitle = "Dangl.SchneidControl API Swagger UI";
+                    settings.DocumentPath = "/swagger/swagger.json";
+                    settings.Path = "/swagger";
+                });
+            }
+            else
             {
-                settings.DocumentTitle = "Dangl.SchneidControl API Swagger UI";
-                settings.DocumentPath = "/swagger/swagger.json";
-                settings.Path = "/swagger";
-            });
+                app.Map("/swagger", branch =>
+                    branch.Run(context =>
+                    {
+                        context.Response.StatusCode = StatusCodes.Status404NotFound;
+                        return Task.CompletedTask;
+                    }));
+            }
 
             app.UseHttpsRedirection();
 
@@ -142,6 +170,8 @@ namespace Dangl.SchneidControl
             app.UseStaticFiles();
 
             app.UseRouting();
+
+            app.UseAuthentication();
 
             app.UseAuthorization();
 

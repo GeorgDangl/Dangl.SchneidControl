@@ -1,12 +1,15 @@
 ﻿using Dangl.Data.Shared;
+using Dangl.SchneidControl.Configuration;
 using Dangl.SchneidControl.Models.Enums;
 using Dangl.SchneidControl.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using System.Net;
 
 namespace Dangl.SchneidControl.Controllers
 {
     [ApiController]
+    [Authorize(Policy = AuthenticationConstants.WritePolicy)]
     [Route("/api/config")]
     public class ConfigurationController : ControllerBase
     {
