@@ -28,7 +28,7 @@ jobs:
         run: npm ci
       - name: Test frontend
         working-directory: src/dangl-schneid-control
-        run: npm test -- --no-progress --watch=false
+        run: npm test -- --no-progress --watch=false --browsers=ChromeHeadless
 
   publish:
     name: publish
