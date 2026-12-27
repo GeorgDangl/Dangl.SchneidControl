@@ -60,6 +60,8 @@ namespace Dangl.SchneidControl.Controllers
                 CanWrite = canWrite,
                 StatsEnabled = canRead && _statsEnabledService.CheckIfStatsAreEnabled(),
                 UserName = User.Identity?.Name,
+                BuildVersion = canRead ? VersionsService.Version : null,
+                BuildDateUtc = canRead ? VersionsService.BuildDateUtc : null,
                 AntiforgeryToken = tokens.RequestToken!
             });
         }

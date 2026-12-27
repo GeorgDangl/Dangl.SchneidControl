@@ -7,7 +7,24 @@
   }
   @if (sessionLoaded && authenticationEnabled && isAuthenticated) {
     @if (userName) {
-      <span class="user-name">{{ userName }}</span>
+      <button
+        mat-raised-button
+        class="session-action user-menu-trigger"
+        [matMenuTriggerFor]="userMenu"
+      >
+        <mat-icon>account_circle</mat-icon>
+        {{ userName }}
+      </button>
+      <mat-menu #userMenu="matMenu">
+        <div class="build-info" role="presentation">
+          <span class="build-info-label">Version</span>
+          <strong>{{ buildVersion || 'Unbekannt' }}</strong>
+          <span class="build-info-label">Build-Datum</span>
+          <strong>{{
+            (buildDateUtc | date : 'medium') || 'Unbekannt'
+          }}</strong>
+        </div>
+      </mat-menu>
     }
     <button
       mat-raised-button

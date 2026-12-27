@@ -5,5 +5,7 @@ export interface IdentitySession {
   canWrite: boolean;
   statsEnabled: boolean;
   userName?: string;
+  buildVersion?: string;
+  buildDateUtc?: string;
   antiforgeryToken: string;
 }
