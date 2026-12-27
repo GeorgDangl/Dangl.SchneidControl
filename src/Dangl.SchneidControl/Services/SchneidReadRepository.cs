@@ -6,11 +6,16 @@ namespace Dangl.SchneidControl.Services
 {
     public class SchneidReadRepository : ISchneidReadRepository
     {
-        private readonly ModbusConnectionManager _modbusConnectionManager;
+        private const string ModbusReadError = "Could not read the requested value from the Schneid controller.";
 
-        public SchneidReadRepository(ModbusConnectionManager modbusConnectionManager)
+        private readonly ModbusConnectionManager _modbusConnectionManager;
+        private readonly ILogger<SchneidReadRepository> _logger;
+
+        public SchneidReadRepository(ModbusConnectionManager modbusConnectionManager,
+            ILogger<SchneidReadRepository> logger)
         {
             _modbusConnectionManager = modbusConnectionManager;
+            _logger = logger;
         }
 
         public Task<RepositoryResult<DecimalValue>> GetOuterTemperaturAsync()
@@ -234,7 +239,8 @@ namespace Dangl.SchneidControl.Services
             }
             catch (Exception e)
             {
-                return RepositoryResult<DecimalValue>.Fail(e.ToString());
+                _logger.LogError(e, "Could not read the requested 32-bit value from the Schneid controller");
+                return RepositoryResult<DecimalValue>.Fail(ModbusReadError);
             }
         }
 
@@ -258,7 +264,8 @@ namespace Dangl.SchneidControl.Services
             }
             catch (Exception e)
             {
-                return RepositoryResult<DecimalValue>.Fail(e.ToString());
+                _logger.LogError(e, "Could not read the requested 16-bit value from the Schneid controller");
+                return RepositoryResult<DecimalValue>.Fail(ModbusReadError);
             }
         }
     }
