@@ -2,6 +2,18 @@
 
 All notable changes to **Dangl.SchneidControl** are documented here.
 
+## v1.1.0:
+- Added secure-by-default OpenID Connect authentication for the Angular UI and read/write claim-based authorization
+- Added optional JWT bearer authentication for service clients, including Dangl.Identity client-claim support
+- Added login, logout, session handling, antiforgery protection and permission-aware controls to the UI
+- Added audit logging for controller changes and heat-meter replacement modifications
+- Prevented detailed Modbus exceptions from being returned to API clients
+- Aligned the boiler target temperature limit at 70 °C across backend and frontend
+- Updated the container to run as a non-root user on port 8080 and added security deployment guidance
+- Added .NET and Angular test gates before Docker and release publishing in GitHub Actions
+- Pinned patched `Microsoft.Bcl.Cryptography` and `YamlDotNet` versions
+- Disabled production Swagger access and reduced anonymous status information to health state only
+
 ## v1.0.16:
 - Updated the UI dependency for graphs and charts to the latest version
 
