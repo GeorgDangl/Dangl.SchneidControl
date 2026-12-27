@@ -23,10 +23,11 @@ export class TransferStationStatusComponent {
 
   @Input() label: string | null = null;
   @Input() value: EnumValueOfTransferStationStatus | null = null;
+  @Input() canWrite = false;
   @Output() onStatusChanged = new EventEmitter<void>();
 
   initiateTransferStationStatusChange(): void {
-    if (this.value) {
+    if (this.value && this.canWrite) {
       this.dialog
         .open(SetTransferStationStatusComponent, {
           data: { currentValue: this.value!.value },

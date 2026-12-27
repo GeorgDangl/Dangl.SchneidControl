@@ -7,7 +7,7 @@
   </mat-card-content>
 
   <mat-card-actions>
-    @if (value) {
+    @if (value && canWrite) {
       <button
         mat-button
         (click)="initiateTransferStationStatusChange()"
