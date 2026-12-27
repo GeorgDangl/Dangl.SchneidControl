@@ -1,12 +1,18 @@
 <dangl-header logoInitials="DS" prefix="Dangl." postfix="SchneidControl">
   @if (sessionLoaded && authenticationEnabled && !isAuthenticated) {
-    <button mat-button (click)="login()">Anmelden</button>
+    <button mat-raised-button class="session-action" (click)="login()">
+      <mat-icon>login</mat-icon>
+      Anmelden
+    </button>
   }
   @if (sessionLoaded && authenticationEnabled && isAuthenticated) {
     @if (userName) {
       <span class="user-name">{{ userName }}</span>
     }
-    <button mat-button (click)="logout()">Abmelden</button>
+    <button mat-raised-button class="session-action logout-action" (click)="logout()">
+      <mat-icon>logout</mat-icon>
+      Abmelden
+    </button>
   }
   @if (canWrite) {
     <button mat-fab (click)="openSettings()">

@@ -34,7 +34,23 @@ mat-progress-spinner {
 }
 
 .user-name {
-  margin-right: 8px;
+  color: white;
+  font-weight: 500;
+  margin-right: 12px;
+}
+
+.session-action {
+  margin-left: 6px;
+}
+
+.logout-action {
+  --mdc-protected-button-container-color: rgba(255, 255, 255, 0.14);
+  --mdc-protected-button-label-text-color: white;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+}
+
+.session-action mat-icon {
+  margin-right: 6px;
 }
 
 .session-message {
