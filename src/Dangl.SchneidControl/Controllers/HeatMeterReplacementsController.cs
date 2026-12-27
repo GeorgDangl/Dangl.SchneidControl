@@ -1,6 +1,8 @@
-﻿using Dangl.SchneidControl.Data;
+﻿using Dangl.SchneidControl.Configuration;
+using Dangl.SchneidControl.Data;
 using Dangl.SchneidControl.Models.Controllers.HeatMeterReplacements;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using System.Net;
 
@@ -36,6 +38,7 @@ namespace Dangl.SchneidControl.Controllers
         }
 
         [HttpDelete("")]
+        [Authorize(Policy = AuthenticationConstants.WritePolicy)]
         [ProducesResponseType((int)HttpStatusCode.NoContent)]
         [ProducesResponseType((int)HttpStatusCode.BadRequest)]
         public async Task<IActionResult> DeleteHeatMeterReplacemenetsAsync(long heatMeterReplacementId)
@@ -54,6 +57,7 @@ namespace Dangl.SchneidControl.Controllers
         }
 
         [HttpPost("")]
+        [Authorize(Policy = AuthenticationConstants.WritePolicy)]
         [ProducesResponseType((int)HttpStatusCode.NoContent)]
         public async Task<IActionResult> CreateHeatMeterReplacemenetAsync([FromBody] CreateHeatMeterReplacement createModel)
         {
