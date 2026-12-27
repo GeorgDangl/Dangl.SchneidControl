@@ -1,6 +1,7 @@
 using Dangl.SchneidControl.Configuration;
 using Dangl.SchneidControl.Controllers;
 using Dangl.SchneidControl.Services;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Hosting;
@@ -35,16 +36,18 @@ public class AuthenticationEndpointTests
             }
         };
 
+        var authenticationService = new RecordingAuthenticationService();
         controller.HttpContext.RequestServices = new ServiceCollection()
-            .AddAuthentication()
-            .AddCookie()
-            .Services
+            .AddSingleton<IAuthenticationService>(authenticationService)
             .BuildServiceProvider();
 
         var result = await controller.LogoutAsync();
 
         var redirect = Assert.IsType<LocalRedirectResult>(result);
         Assert.Equal("/", redirect.Url);
+        Assert.Equal(
+            CookieAuthenticationDefaults.AuthenticationScheme,
+            authenticationService.SignedOutScheme);
     }
 
     [Theory]
@@ -175,5 +178,51 @@ public class AuthenticationEndpointTests
                 builder.UseSetting("Authentication:ClientId", "client");
                 builder.UseSetting("Authentication:ClientSecret", "secret");
             });
+    }
+
+    private sealed class RecordingAuthenticationService : IAuthenticationService
+    {
+        public string? SignedOutScheme { get; private set; }
+
+        public Task<AuthenticateResult> AuthenticateAsync(
+            HttpContext context,
+            string? scheme)
+        {
+            throw new NotSupportedException();
+        }
+
+        public Task ChallengeAsync(
+            HttpContext context,
+            string? scheme,
+            AuthenticationProperties? properties)
+        {
+            throw new NotSupportedException();
+        }
+
+        public Task ForbidAsync(
+            HttpContext context,
+            string? scheme,
+            AuthenticationProperties? properties)
+        {
+            throw new NotSupportedException();
+        }
+
+        public Task SignInAsync(
+            HttpContext context,
+            string? scheme,
+            ClaimsPrincipal principal,
+            AuthenticationProperties? properties)
+        {
+            throw new NotSupportedException();
+        }
+
+        public Task SignOutAsync(
+            HttpContext context,
+            string? scheme,
+            AuthenticationProperties? properties)
+        {
+            SignedOutScheme = scheme;
+            return Task.CompletedTask;
+        }
     }
 }
