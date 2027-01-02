@@ -3,6 +3,7 @@ import {
   DecimalValue,
   EnumValueOfHeatingCircuitStatus,
   EnumValueOfTransferStationStatus,
+  StationDiagnosticsResponse,
 } from '../generated-client/generated-client';
 
 export interface DashboardValues {
@@ -20,6 +21,7 @@ export interface DashboardValues {
   targetBufferTemperature: DecimalValue;
   targetBoilerTemperature: DecimalValue;
   transferStationStatus: EnumValueOfTransferStationStatus;
+  stationDiagnostics: StationDiagnosticsResponse | null;
   circuitStatus01: EnumValueOfHeatingCircuitStatus;
   circuitStatus02: EnumValueOfHeatingCircuitStatus;
   pumpStatus01: BoolValue;

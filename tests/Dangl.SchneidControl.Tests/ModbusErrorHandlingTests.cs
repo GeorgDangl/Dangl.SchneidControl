@@ -21,7 +21,12 @@ public class ModbusErrorHandlingTests
         using var manager = new ModbusConnectionManager(endpoint.Address.ToString(), endpoint.Port);
         var repository = new SchneidReadRepository(manager, new TestLogger<SchneidReadRepository>());
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        var server = ServeHoldingRegistersAsync(listener, timeout.Token);
+        var server = ServeHoldingRegistersAsync(listener, new Dictionary<int, short>
+        {
+            [617] = (short)HeatingCircuitStatus.Lowering,
+            [626] = 1,
+            [627] = (short)HeatingCircuitStatus.Heating,
+        }, timeout.Token);
 
         await using var connection = new SqliteConnection("Data Source=:memory:");
         await connection.OpenAsync();
@@ -52,7 +57,45 @@ public class ModbusErrorHandlingTests
             addresses.Where(address => address is 617 or 616 or 626 or 636));
     }
 
-    private static async Task<List<ushort>> ServeHoldingRegistersAsync(TcpListener listener, CancellationToken cancellationToken)
+    [Theory]
+    [InlineData(2, TransferStationOperatingState.ReturnTemperatureLimited)]
+    [InlineData(3, TransferStationOperatingState.PowerLimited)]
+    [InlineData(99, TransferStationOperatingState.Unknown)]
+    public async Task StationDiagnosticsDecodeOperatingStateAndTenthsOfDegrees(
+        short rawState,
+        TransferStationOperatingState expectedState)
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var endpoint = (IPEndPoint)listener.LocalEndpoint;
+        using var manager = new ModbusConnectionManager(endpoint.Address.ToString(), endpoint.Port);
+        var repository = new SchneidReadRepository(manager, new TestLogger<SchneidReadRepository>());
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var server = ServeHoldingRegistersAsync(listener, new Dictionary<int, short>
+        {
+            [601] = -25,
+            [602] = 524,
+            [603] = 197,
+            [604] = 580,
+            [605] = 403,
+            [606] = rawState,
+        }, timeout.Token);
+
+        var result = await repository.GetStationDiagnosticsAsync(timeout.Token);
+        manager.Dispose();
+        Assert.Equal((ushort)601, Assert.Single(await server));
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.Equal(expectedState, result.Value.OperatingState);
+        Assert.Equal(52.4m, result.Value.SecondarySupplyTemperature);
+        Assert.Equal(58m, result.Value.SecondarySupplyTarget);
+        Assert.Equal(-2.5m, result.Value.PrimaryReturnTemperature);
+        Assert.Equal(40.3m, result.Value.PrimaryReturnLimit);
+    }
+
+    private static async Task<List<ushort>> ServeHoldingRegistersAsync(
+        TcpListener listener,
+        IReadOnlyDictionary<int, short> registers,
+        CancellationToken cancellationToken)
     {
         using var client = await listener.AcceptTcpClientAsync(cancellationToken);
         using var stream = client.GetStream();
@@ -69,14 +112,10 @@ public class ModbusErrorHandlingTests
             request.AsSpan(0, 8).CopyTo(response);
             BinaryPrimitives.WriteUInt16BigEndian(response.AsSpan(4), (ushort)(3 + byteCount));
             response[8] = (byte)byteCount;
-            ushort firstRegister = address switch
+            for (var i = 0; i < byteCount / 2; i++)
             {
-                617 => (ushort)HeatingCircuitStatus.Lowering,
-                626 => 1,
-                627 => (ushort)HeatingCircuitStatus.Heating,
-                _ => 0
-            };
-            BinaryPrimitives.WriteUInt16BigEndian(response.AsSpan(9), firstRegister);
+                BinaryPrimitives.WriteInt16BigEndian(response.AsSpan(9 + i * 2), registers.GetValueOrDefault(address + i));
+            }
             await stream.WriteAsync(response, cancellationToken);
         }
 

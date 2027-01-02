@@ -1,6 +1,9 @@
 import { Component, EventEmitter, Input, Output, inject, ChangeDetectionStrategy } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import {
   EnumValueOfTransferStationStatus,
+  StationDiagnosticsResponse,
+  TransferStationOperatingState,
   TransferStationStatus,
 } from '../../generated-client/generated-client';
 
@@ -16,15 +19,25 @@ import { TransferStationStatusPipe } from '../../pipes/transfer-station-status.p
     templateUrl: './transfer-station-status.component.html',
     styleUrls: ['./transfer-station-status.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [MatCard, MatCardHeader, MatCardTitle, MatCardContent, MatCardActions, MatButton, MatIcon, TransferStationStatusPipe]
+    imports: [MatCard, MatCardHeader, MatCardTitle, MatCardContent, MatCardActions, MatButton, MatIcon, TransferStationStatusPipe, DecimalPipe]
 })
 export class TransferStationStatusComponent {
   private dialog = inject(MatDialog);
 
   @Input() label: string | null = null;
   @Input() value: EnumValueOfTransferStationStatus | null = null;
+  @Input() diagnostics: StationDiagnosticsResponse | null = null;
   @Input() canWrite = false;
   @Output() onStatusChanged = new EventEmitter<void>();
+
+  readonly operatingStateLabels: Record<TransferStationOperatingState, string> = {
+    [TransferStationOperatingState.Unknown]: 'Unbekannt',
+    [TransferStationOperatingState.Off]: 'Aus',
+    [TransferStationOperatingState.On]: 'Ein',
+    [TransferStationOperatingState.ReturnTemperatureLimited]: 'Rücklauftemperatur begrenzt',
+    [TransferStationOperatingState.PowerLimited]: 'Leistung begrenzt',
+    [TransferStationOperatingState.Manual]: 'Handbetrieb',
+  };
 
   initiateTransferStationStatusChange(): void {
     if (this.value && this.canWrite) {

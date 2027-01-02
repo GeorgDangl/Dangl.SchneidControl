@@ -2064,6 +2064,59 @@ export class ValuesClient {
     return _observableOf(null as any);
   }
 
+    getStationDiagnostics(): Observable<StationDiagnosticsResponse> {
+        let url_ = this.baseUrl + "/api/values/station-diagnostics";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetStationDiagnostics(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetStationDiagnostics(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<StationDiagnosticsResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<StationDiagnosticsResponse>;
+        }));
+    }
+
+    protected processGetStationDiagnostics(response: HttpResponseBase): Observable<StationDiagnosticsResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as StationDiagnosticsResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 503) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result503: any = null;
+            result503 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("A server side error occurred.", status, _responseText, _headers, result503);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
   getBufferTemperatureTop(): Observable<DecimalValue> {
     let url_ = this.baseUrl + '/api/values/buffer-temperature-top';
     url_ = url_.replace(/[?&]$/, '');
@@ -3250,6 +3303,23 @@ export interface DecimalValue {
 
 export interface EnumValueOfTransferStationStatus {
   value: TransferStationStatus;
+}
+
+export interface StationDiagnosticsResponse {
+    operatingState?: TransferStationOperatingState;
+    secondarySupplyTemperature?: number;
+    secondarySupplyTarget?: number;
+    primaryReturnTemperature?: number;
+    primaryReturnLimit?: number;
+}
+
+export enum TransferStationOperatingState {
+    Off = "Off",
+    On = "On",
+    ReturnTemperatureLimited = "ReturnTemperatureLimited",
+    PowerLimited = "PowerLimited",
+    Manual = "Manual",
+    Unknown = "Unknown",
 }
 
 export interface EnumValueOfHeatingCircuitStatus {

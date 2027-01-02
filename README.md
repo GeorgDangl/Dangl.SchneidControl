@@ -73,9 +73,13 @@ Disabling authentication is intended only for a strictly isolated management net
 
 ### Data Visualization
 
+The transfer station card shows the selected mode separately from the actual operating state, with secondary supply temperature versus target and primary return temperature versus limit.
+
 ![Data Visualization](./docs/images/visualization.png)
 
 ### Control
+
+The upper buffer temperature control sets a minimum target. The controller can request a higher temperature based on heat demand.
 
 ![Control](./docs/images/configuration.png)
 

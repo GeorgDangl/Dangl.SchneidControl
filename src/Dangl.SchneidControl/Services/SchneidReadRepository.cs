@@ -96,6 +96,32 @@ namespace Dangl.SchneidControl.Services
             return RepositoryResult<EnumValue<TransferStationStatus>>.Success(new EnumValue<TransferStationStatus> { Value = enumValue });
         }
 
+        public async Task<RepositoryResult<StationDiagnosticsResponse>> GetStationDiagnosticsAsync(CancellationToken cancellationToken)
+        {
+            try
+            {
+                var registers = await _modbusConnectionManager.GetSignedRegistersAsync(601, 6, cancellationToken);
+                var state = (TransferStationOperatingState)registers[5];
+                if (!Enum.IsDefined(state))
+                {
+                    _logger.LogWarning("Unknown transfer station operating state {State} at offset 606", registers[5]);
+                    state = TransferStationOperatingState.Unknown;
+                }
+
+                return RepositoryResult<StationDiagnosticsResponse>.Success(new StationDiagnosticsResponse(
+                    state,
+                    registers[1] / 10m,
+                    registers[3] / 10m,
+                    registers[0] / 10m,
+                    registers[4] / 10m));
+            }
+            catch (Exception e) when (e is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+            {
+                _logger.LogError(e, "Could not read transfer station diagnostics from offsets 601 through 606");
+                return RepositoryResult<StationDiagnosticsResponse>.Fail(ModbusReadError);
+            }
+        }
+
         public async Task<RepositoryResult<EnumValue<HeatingCircuitStatus>>> GetHeatingCircuitStatus00Async()
         {
             var integerValue = await GetDecimal16BitValueAsync(617, 0, string.Empty);
