@@ -4,6 +4,8 @@ namespace Dangl.SchneidControl.Configuration
 {
     public partial class SchneidControlSettings
     {
+        public AuthenticationSettings Authentication { get; set; } = new();
+
         public string SchneidModbusIpAddress { get; set; }
 
         public int SchneidModbusTcpPort { get; set; }
@@ -12,6 +14,8 @@ namespace Dangl.SchneidControl.Configuration
 
         public void Validate()
         {
+            Authentication.Validate();
+
             if (!IPAddress.TryParse(SchneidModbusIpAddress, out var _))
             {
                 throw new AppConfigException($"{nameof(SchneidModbusIpAddress)} is not a valid IP address: {SchneidModbusIpAddress}");

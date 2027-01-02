@@ -1,8 +1,58 @@
 <dangl-header logoInitials="DS" prefix="Dangl." postfix="SchneidControl">
-  <button mat-fab (click)="openSettings()">
-    <mat-icon>settings</mat-icon>
-  </button>
-  @if (isLoading) {
+  @if (sessionLoaded && authenticationEnabled && !isAuthenticated) {
+    <button mat-raised-button class="session-action" (click)="login()">
+      <mat-icon>login</mat-icon>
+      Anmelden
+    </button>
+  }
+  @if (sessionLoaded && authenticationEnabled && isAuthenticated) {
+    @if (userName) {
+      <button
+        mat-raised-button
+        class="session-action user-menu-trigger"
+        [matMenuTriggerFor]="userMenu"
+      >
+        <mat-icon>account_circle</mat-icon>
+        {{ userName }}
+      </button>
+      <mat-menu #userMenu="matMenu">
+        <div class="build-info" role="presentation">
+          <span class="build-info-label">Benutzer</span>
+          <strong>{{ userName }}</strong>
+          <span class="build-info-label">Authentifizierung</span>
+          <strong>{{
+            authenticationEnabled ? 'Aktiviert' : 'Deaktiviert'
+          }}</strong>
+          <span class="build-info-label">Lesezugriff</span>
+          <strong>{{ canRead ? 'Ja' : 'Nein' }}</strong>
+          <span class="build-info-label">Schreibzugriff</span>
+          <strong>{{ canWrite ? 'Ja' : 'Nein' }}</strong>
+          <span class="build-info-label">Statistik</span>
+          <strong>{{ statsAreAvailable ? 'Aktiviert' : 'Deaktiviert' }}</strong>
+          <span class="build-info-label">Version</span>
+          <strong>{{ buildVersion || 'Unbekannt' }}</strong>
+          <span class="build-info-label">Build-Datum</span>
+          <strong>{{
+            (buildDateUtc | date : 'medium') || 'Unbekannt'
+          }}</strong>
+        </div>
+      </mat-menu>
+    }
+    <button
+      mat-raised-button
+      class="session-action logout-action"
+      (click)="logout()"
+    >
+      <mat-icon>logout</mat-icon>
+      Abmelden
+    </button>
+  }
+  @if (canWrite) {
+    <button mat-fab class="settings-action" (click)="openSettings()">
+      <mat-icon>settings</mat-icon>
+    </button>
+  }
+  @if (!sessionLoaded || isLoading) {
     <mat-progress-spinner
       mode="indeterminate"
       color="accent"
@@ -10,218 +60,235 @@
   }
 </dangl-header>
 
-<div class="main-content">
-  <app-transfer-station-status
-    class="value-card"
-    label="Betriebsart"
-    [value]="(dashboardValues$ | async)?.transferStationStatus || null"
-    (onStatusChanged)="transferStationStatusChanged()"
-  ></app-transfer-station-status>
-  <app-heating-circuit-status
-    class="value-card"
-    label="Heizkreis 1 (Bad)"
-    [value]="(dashboardValues$ | async)?.circuitStatus01 || null"
-  ></app-heating-circuit-status>
-  <app-heating-circuit-status
-    class="value-card"
-    label="Heizkreis 2 (Haus)"
-    [value]="(dashboardValues$ | async)?.circuitStatus02 || null"
-  ></app-heating-circuit-status>
+@if (!sessionLoaded) {
+  <div class="session-message">Sitzung wird geladen…</div>
+} @else if (canRead) {
+  <div class="main-content">
+    <app-transfer-station-status
+      class="value-card"
+      label="Übergabestation"
+      [value]="(dashboardValues$ | async)?.transferStationStatus || null"
+      [diagnostics]="(dashboardValues$ | async)?.stationDiagnostics ?? null"
+      [canWrite]="canWrite"
+      (onStatusChanged)="transferStationStatusChanged()"
+    ></app-transfer-station-status>
+    <app-heating-circuit-status
+      class="value-card"
+      label="Heizkreis 1 (Bad)"
+      [value]="(dashboardValues$ | async)?.circuitStatus01 || null"
+    ></app-heating-circuit-status>
+    <app-heating-circuit-status
+      class="value-card"
+      label="Heizkreis 2 (Haus)"
+      [value]="(dashboardValues$ | async)?.circuitStatus02 || null"
+    ></app-heating-circuit-status>
 
-  <app-bool-value
-    class="value-card"
-    label="Pumpe Heizkreis 1"
-    [canShowStats]="true"
-    [isActive]="visibleStats === logEntryTypes.HeatingCircuit1Pump"
-    (onStatsRequested)="
-      showStats(logEntryTypes.HeatingCircuit1Pump, 'Pumpe Heizkreis 1')
-    "
-    [value]="(dashboardValues$ | async)?.pumpStatus01 || null"
-  ></app-bool-value>
-  <app-bool-value
-    class="value-card"
-    label="Pumpe Heizkreis 2"
-    [canShowStats]="true"
-    [isActive]="visibleStats === logEntryTypes.HeatingCircuit2Pump"
-    (onStatsRequested)="
-      showStats(logEntryTypes.HeatingCircuit2Pump, 'Pumpe Heizkreis 2')
-    "
-    [value]="(dashboardValues$ | async)?.pumpStatus02 || null"
-  ></app-bool-value>
+    <app-bool-value
+      class="value-card"
+      label="Pumpe Heizkreis 1"
+      [canShowStats]="true"
+      [isActive]="visibleStats === logEntryTypes.HeatingCircuit1Pump"
+      (onStatsRequested)="
+        showStats(logEntryTypes.HeatingCircuit1Pump, 'Pumpe Heizkreis 1')
+      "
+      [value]="(dashboardValues$ | async)?.pumpStatus01 || null"
+    ></app-bool-value>
+    <app-bool-value
+      class="value-card"
+      label="Pumpe Heizkreis 2"
+      [canShowStats]="true"
+      [isActive]="visibleStats === logEntryTypes.HeatingCircuit2Pump"
+      (onStatsRequested)="
+        showStats(logEntryTypes.HeatingCircuit2Pump, 'Pumpe Heizkreis 2')
+      "
+      [value]="(dashboardValues$ | async)?.pumpStatus02 || null"
+    ></app-bool-value>
 
-  <app-decimal-value
-    class="value-card"
-    label="Vorlauftemperatur Heizkreis 1"
-    [decimalPlaces]="1"
-    [canShowStats]="true"
-    [isActive]="
-      visibleStats === logEntryTypes.HeatingCircuit1AdvanceTemperature
-    "
-    (onStatsRequested)="
-      showStats(
-        logEntryTypes.HeatingCircuit1AdvanceTemperature,
-        'Vorlauftemperatur Heizkreis 1'
-      )
-    "
-    [value]="(dashboardValues$ | async)?.circuit1AdvanceTemperature || null"
-  ></app-decimal-value>
+    <app-decimal-value
+      class="value-card"
+      label="Vorlauftemperatur Heizkreis 1"
+      [decimalPlaces]="1"
+      [canShowStats]="true"
+      [isActive]="
+        visibleStats === logEntryTypes.HeatingCircuit1AdvanceTemperature
+      "
+      (onStatsRequested)="
+        showStats(
+          logEntryTypes.HeatingCircuit1AdvanceTemperature,
+          'Vorlauftemperatur Heizkreis 1'
+        )
+      "
+      [value]="(dashboardValues$ | async)?.circuit1AdvanceTemperature || null"
+    ></app-decimal-value>
 
-  <app-decimal-value
-    class="value-card"
-    label="Vorlauftemperatur Heizkreis 2"
-    [decimalPlaces]="1"
-    [canShowStats]="true"
-    [isActive]="
-      visibleStats === logEntryTypes.HeatingCircuit2AdvanceTemperature
-    "
-    (onStatsRequested)="
-      showStats(
-        logEntryTypes.HeatingCircuit2AdvanceTemperature,
-        'Vorlauftemperatur Heizkreis 2'
-      )
-    "
-    [value]="(dashboardValues$ | async)?.circuit2AdvanceTemperature || null"
-  ></app-decimal-value>
+    <app-decimal-value
+      class="value-card"
+      label="Vorlauftemperatur Heizkreis 2"
+      [decimalPlaces]="1"
+      [canShowStats]="true"
+      [isActive]="
+        visibleStats === logEntryTypes.HeatingCircuit2AdvanceTemperature
+      "
+      (onStatsRequested)="
+        showStats(
+          logEntryTypes.HeatingCircuit2AdvanceTemperature,
+          'Vorlauftemperatur Heizkreis 2'
+        )
+      "
+      [value]="(dashboardValues$ | async)?.circuit2AdvanceTemperature || null"
+    ></app-decimal-value>
 
-  <app-bool-value
-    class="value-card"
-    label="Ladepumpe Pufferspeicher"
-    [canShowStats]="true"
-    [isActive]="visibleStats === logEntryTypes.BufferLoadingPump"
-    (onStatsRequested)="
-      showStats(logEntryTypes.BufferLoadingPump, 'Ladepumpe Pufferspeicher')
-    "
-    [value]="(dashboardValues$ | async)?.bufferLoadingPumpStatus || null"
-  ></app-bool-value>
-  <app-bool-value
-    class="value-card"
-    label="Ladepumpe Boiler"
-    [canShowStats]="true"
-    [isActive]="visibleStats === logEntryTypes.BoilerLoadingPump"
-    (onStatsRequested)="
-      showStats(logEntryTypes.BoilerLoadingPump, 'Ladepumpe Boiler')
-    "
-    [value]="(dashboardValues$ | async)?.boilerLoadingPumpStatus || null"
-  ></app-bool-value>
+    <app-bool-value
+      class="value-card"
+      label="Ladepumpe Pufferspeicher"
+      [canShowStats]="true"
+      [isActive]="visibleStats === logEntryTypes.BufferLoadingPump"
+      (onStatsRequested)="
+        showStats(logEntryTypes.BufferLoadingPump, 'Ladepumpe Pufferspeicher')
+      "
+      [value]="(dashboardValues$ | async)?.bufferLoadingPumpStatus || null"
+    ></app-bool-value>
+    <app-bool-value
+      class="value-card"
+      label="Ladepumpe Boiler"
+      [canShowStats]="true"
+      [isActive]="visibleStats === logEntryTypes.BoilerLoadingPump"
+      (onStatsRequested)="
+        showStats(logEntryTypes.BoilerLoadingPump, 'Ladepumpe Boiler')
+      "
+      [value]="(dashboardValues$ | async)?.boilerLoadingPumpStatus || null"
+    ></app-bool-value>
 
-  <app-decimal-value
-    class="value-card"
-    label="Aussentemperatur"
-    [decimalPlaces]="1"
-    [canShowStats]="true"
-    [isActive]="visibleStats === logEntryTypes.OuterTemperature"
-    (onStatsRequested)="
-      showStats(logEntryTypes.OuterTemperature, 'Aussentemperatur')
-    "
-    [value]="(dashboardValues$ | async)?.outerTemperature || null"
-  ></app-decimal-value>
-  <app-decimal-value
-    class="value-card"
-    label="Gesamtenergieverbrauch"
-    [decimalPlaces]="0"
-    [canShowStats]="true"
-    [isActive]="visibleStats === logEntryTypes.TotalEnergyConsumption"
-    [canShowConsumption]="true"
-    (onStatsRequested)="
-      showStats(logEntryTypes.TotalEnergyConsumption, 'Gesamtenergieverbrauch')
-    "
-    (onConsumptionRequested)="showConsumption()"
-    [value]="(dashboardValues$ | async)?.totalEnergyConsumption || null"
-  ></app-decimal-value>
-  <app-decimal-value
-    class="value-card"
-    label="Leistung Wärmetauscher"
-    [decimalPlaces]="0"
-    [canShowStats]="true"
-    [isActive]="visibleStats === logEntryTypes.HeatingPowerDraw"
-    (onStatsRequested)="
-      showStats(logEntryTypes.HeatingPowerDraw, 'Leistung Wärmetauscher')
-    "
-    [value]="(dashboardValues$ | async)?.heatingPower || null"
-  ></app-decimal-value>
-  <app-decimal-value
-    class="value-card"
-    label="Vorlauf Wärmetauscher"
-    [decimalPlaces]="1"
-    [canShowStats]="true"
-    [isActive]="visibleStats === logEntryTypes.AdvanceTemperature"
-    (onStatsRequested)="
-      showStats(logEntryTypes.AdvanceTemperature, 'Vorlauf Wärmetauscher')
-    "
-    [value]="(dashboardValues$ | async)?.advanceTemperature || null"
-  ></app-decimal-value>
-  <app-decimal-value
-    class="value-card"
-    label="Rücklauf Wärmetauscher (Primär)"
-    [decimalPlaces]="1"
-    [value]="(dashboardValues$ | async)?.primaryRefluxTemperature || null"
-  ></app-decimal-value>
-  <app-decimal-value
-    class="value-card"
-    label="Rücklauf Wärmetauscher (Sekundär)"
-    [decimalPlaces]="1"
-    [value]="(dashboardValues$ | async)?.secondaryRefluxTemperature || null"
-  ></app-decimal-value>
-  <app-decimal-value
-    class="value-card"
-    label="Ventilöffnung Wärmetauscher"
-    [decimalPlaces]="0"
-    [canShowStats]="true"
-    [isActive]="visibleStats === logEntryTypes.ValveOpening"
-    (onStatsRequested)="
-      showStats(logEntryTypes.ValveOpening, 'Ventilöffnung Wärmetauscher')
-    "
-    [value]="(dashboardValues$ | async)?.valveOpening || null"
-  ></app-decimal-value>
+    <app-decimal-value
+      class="value-card"
+      label="Aussentemperatur"
+      [decimalPlaces]="1"
+      [canShowStats]="true"
+      [isActive]="visibleStats === logEntryTypes.OuterTemperature"
+      (onStatsRequested)="
+        showStats(logEntryTypes.OuterTemperature, 'Aussentemperatur')
+      "
+      [value]="(dashboardValues$ | async)?.outerTemperature || null"
+    ></app-decimal-value>
+    <app-decimal-value
+      class="value-card"
+      label="Gesamtenergieverbrauch"
+      [decimalPlaces]="0"
+      [canShowStats]="true"
+      [isActive]="visibleStats === logEntryTypes.TotalEnergyConsumption"
+      [canShowConsumption]="true"
+      (onStatsRequested)="
+        showStats(
+          logEntryTypes.TotalEnergyConsumption,
+          'Gesamtenergieverbrauch'
+        )
+      "
+      (onConsumptionRequested)="showConsumption()"
+      [value]="(dashboardValues$ | async)?.totalEnergyConsumption || null"
+    ></app-decimal-value>
+    <app-decimal-value
+      class="value-card"
+      label="Leistung Wärmetauscher"
+      [decimalPlaces]="0"
+      [canShowStats]="true"
+      [isActive]="visibleStats === logEntryTypes.HeatingPowerDraw"
+      (onStatsRequested)="
+        showStats(logEntryTypes.HeatingPowerDraw, 'Leistung Wärmetauscher')
+      "
+      [value]="(dashboardValues$ | async)?.heatingPower || null"
+    ></app-decimal-value>
+    <app-decimal-value
+      class="value-card"
+      label="Vorlauf Wärmetauscher"
+      [decimalPlaces]="1"
+      [canShowStats]="true"
+      [isActive]="visibleStats === logEntryTypes.AdvanceTemperature"
+      (onStatsRequested)="
+        showStats(logEntryTypes.AdvanceTemperature, 'Vorlauf Wärmetauscher')
+      "
+      [value]="(dashboardValues$ | async)?.advanceTemperature || null"
+    ></app-decimal-value>
+    <app-decimal-value
+      class="value-card"
+      label="Rücklauf Wärmetauscher (Primär)"
+      [decimalPlaces]="1"
+      [value]="(dashboardValues$ | async)?.primaryRefluxTemperature || null"
+    ></app-decimal-value>
+    <app-decimal-value
+      class="value-card"
+      label="Rücklauf Wärmetauscher (Sekundär)"
+      [decimalPlaces]="1"
+      [value]="(dashboardValues$ | async)?.secondaryRefluxTemperature || null"
+    ></app-decimal-value>
+    <app-decimal-value
+      class="value-card"
+      label="Ventilöffnung Wärmetauscher"
+      [decimalPlaces]="0"
+      [canShowStats]="true"
+      [isActive]="visibleStats === logEntryTypes.ValveOpening"
+      (onStatsRequested)="
+        showStats(logEntryTypes.ValveOpening, 'Ventilöffnung Wärmetauscher')
+      "
+      [value]="(dashboardValues$ | async)?.valveOpening || null"
+    ></app-decimal-value>
 
-  <app-decimal-value
-    class="value-card"
-    label="Pufferspeicher Oben"
-    [decimalPlaces]="1"
-    [canShowStats]="true"
-    [isActive]="visibleStats === logEntryTypes.BufferTemperature"
-    (onStatsRequested)="
-      showStats(logEntryTypes.BufferTemperature, 'Pufferspeicher Oben')
-    "
-    [value]="(dashboardValues$ | async)?.bufferTemperatureTop || null"
-  ></app-decimal-value>
-  <app-decimal-value
-    class="value-card"
-    label="Pufferspeicher Unten"
-    [decimalPlaces]="1"
-    [value]="(dashboardValues$ | async)?.bufferTemperatureBottom || null"
-  ></app-decimal-value>
-  <app-decimal-value
-    class="value-card"
-    label="Warmwasserspeicher Oben"
-    [decimalPlaces]="1"
-    [canShowStats]="true"
-    [isActive]="visibleStats === logEntryTypes.BoilerTemperature"
-    (onStatsRequested)="
-      showStats(logEntryTypes.BoilerTemperature, 'Warmwasserspeicher Oben')
-    "
-    [value]="(dashboardValues$ | async)?.boilerTemperatureTop || null"
-  ></app-decimal-value>
-  <app-decimal-value
-    class="value-card"
-    label="Warmwasserspeicher Unten"
-    [decimalPlaces]="1"
-    [value]="(dashboardValues$ | async)?.boilerTemperatureBottom || null"
-  ></app-decimal-value>
-  <app-decimal-value
-    class="value-card"
-    label="Pufferspeicher Soll"
-    [decimalPlaces]="1"
-    [value]="(dashboardValues$ | async)?.targetBufferTemperature || null"
-    [canEdit]="true"
-    (onEditRequested)="bufferTemperatureEditRequested()"
-  ></app-decimal-value>
-  <app-decimal-value
-    class="value-card"
-    label="Warmwasserspeicher Soll"
-    [decimalPlaces]="1"
-    [value]="(dashboardValues$ | async)?.targetBoilerTemperature || null"
-    [canEdit]="true"
-    (onEditRequested)="boilerTemperatureEditRequested()"
-  ></app-decimal-value>
-</div>
+    <app-decimal-value
+      class="value-card"
+      label="Pufferspeicher Oben"
+      [decimalPlaces]="1"
+      [canShowStats]="true"
+      [isActive]="visibleStats === logEntryTypes.BufferTemperature"
+      (onStatsRequested)="
+        showStats(logEntryTypes.BufferTemperature, 'Pufferspeicher Oben')
+      "
+      [value]="(dashboardValues$ | async)?.bufferTemperatureTop || null"
+    ></app-decimal-value>
+    <app-decimal-value
+      class="value-card"
+      label="Pufferspeicher Unten"
+      [decimalPlaces]="1"
+      [value]="(dashboardValues$ | async)?.bufferTemperatureBottom || null"
+    ></app-decimal-value>
+    <app-decimal-value
+      class="value-card"
+      label="Warmwasserspeicher Oben"
+      [decimalPlaces]="1"
+      [canShowStats]="true"
+      [isActive]="visibleStats === logEntryTypes.BoilerTemperature"
+      (onStatsRequested)="
+        showStats(logEntryTypes.BoilerTemperature, 'Warmwasserspeicher Oben')
+      "
+      [value]="(dashboardValues$ | async)?.boilerTemperatureTop || null"
+    ></app-decimal-value>
+    <app-decimal-value
+      class="value-card"
+      label="Warmwasserspeicher Unten"
+      [decimalPlaces]="1"
+      [value]="(dashboardValues$ | async)?.boilerTemperatureBottom || null"
+    ></app-decimal-value>
+    <app-decimal-value
+      class="value-card"
+      [label]="bufferMinimumTemperatureLabel"
+      [decimalPlaces]="1"
+      [value]="(dashboardValues$ | async)?.targetBufferTemperature || null"
+      [canEdit]="canWrite"
+      (onEditRequested)="bufferTemperatureEditRequested()"
+    ></app-decimal-value>
+    <app-decimal-value
+      class="value-card"
+      label="Warmwasserspeicher Soll"
+      [decimalPlaces]="1"
+      [value]="(dashboardValues$ | async)?.targetBoilerTemperature || null"
+      [canEdit]="canWrite"
+      (onEditRequested)="boilerTemperatureEditRequested()"
+    ></app-decimal-value>
+  </div>
+} @else if (authenticationEnabled && !isAuthenticated) {
+  <div class="session-message">
+    Bitte melden Dich an, um die Daten zu sehen.
+  </div>
+} @else {
+  <div class="session-message">
+    Dein Konto hat keinen Lesezugriff auf SchneidControl.
+  </div>
+}

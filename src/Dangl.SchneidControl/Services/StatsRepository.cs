@@ -3,7 +3,6 @@ using Dangl.Data.Shared;
 using Dangl.SchneidControl.Data;
 using Dangl.SchneidControl.Models.Controllers.Stats;
 using Microsoft.EntityFrameworkCore;
-using System.Globalization;
 using System.Text;
 using Dangl.SchneidControl.Models.Stats;
 using ClosedXML.Excel;
@@ -318,7 +317,7 @@ namespace Dangl.SchneidControl.Services
 
             var outputStream = new MemoryStream();
             using var streamWriter = new StreamWriter(outputStream, Encoding.UTF8, 1024, true);
-            using var csvWriter = new CsvWriter(streamWriter, CultureInfo.InvariantCulture, leaveOpen: true);
+            using var csvWriter = CsvWriter.Create(streamWriter, leaveOpen: true);
             await csvWriter.WriteRecordsAsync(csvEntries);
             await csvWriter.FlushAsync();
             await streamWriter.FlushAsync();

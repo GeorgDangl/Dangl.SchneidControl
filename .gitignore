@@ -59,6 +59,8 @@ BenchmarkDotNet.Artifacts/
 project.lock.json
 project.fragment.lock.json
 artifacts/
+/.fallout/temp/
+/output/
 
 # StyleCop
 StyleCopReport.xml

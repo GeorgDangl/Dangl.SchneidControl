@@ -9,7 +9,7 @@
 
 .value-card {
   flex-grow: 4;
-  height: 140px;
+  min-height: 140px;
   width: calc(20% - 30px);
 
   @media only screen and (max-width: 1600px) {
@@ -31,5 +31,44 @@
 
 mat-progress-spinner {
   max-height: 90%;
+}
+
+.session-action {
+  margin-left: 6px;
+}
+
+.user-menu-trigger {
+  --mdc-protected-button-container-color: rgba(255, 255, 255, 0.94);
+}
+
+.logout-action {
+  --mdc-protected-button-container-color: rgba(255, 255, 255, 0.14);
+  --mdc-protected-button-label-text-color: white;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+}
+
+.session-action mat-icon {
+  margin-right: 6px;
+}
+
+.settings-action {
+  margin-left: 14px;
+}
+
+.build-info {
+  display: grid;
+  gap: 4px 16px;
+  grid-template-columns: auto auto;
+  min-width: 240px;
+  padding: 14px 18px;
+}
+
+.build-info-label {
+  color: rgba(0, 0, 0, 0.62);
+}
+
+.session-message {
+  margin: 40px;
+  text-align: center;
 }
 

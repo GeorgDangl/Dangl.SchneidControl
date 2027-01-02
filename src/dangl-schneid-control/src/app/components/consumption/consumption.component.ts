@@ -1,6 +1,6 @@
 import moment from 'moment';
 
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import {
   ConsumptionClient,
   ConsumptionResolution,
@@ -18,6 +18,7 @@ import { AreaChartModule } from '@swimlane/ngx-charts';
     selector: 'app-stats',
     templateUrl: './consumption.component.html',
     styleUrls: ['./consumption.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [MatFormField, MatInput, MatDatepickerInput, FormsModule, MatDatepickerToggle, MatSuffix, MatDatepicker, MatLabel, MatSelect, MatOption, AreaChartModule]
 })
 export class ConsumptionComponent implements OnInit {

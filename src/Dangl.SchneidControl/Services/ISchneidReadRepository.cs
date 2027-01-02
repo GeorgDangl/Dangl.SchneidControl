@@ -14,6 +14,8 @@ namespace Dangl.SchneidControl.Services
 
         Task<RepositoryResult<EnumValue<TransferStationStatus>>> GetTransferStationStatusAsync();
 
+        Task<RepositoryResult<StationDiagnosticsResponse>> GetStationDiagnosticsAsync(CancellationToken cancellationToken);
+
         Task<RepositoryResult<DecimalValue>> GetTargetBufferTopTemperatureAsync();
 
         Task<RepositoryResult<DecimalValue>> GetTargetBoilerTemperatureAsync();

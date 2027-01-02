@@ -10,39 +10,48 @@
     "test": "ng test --no-watch"
   },
   "private": true,
+  "overrides": {
+    "karma-jasmine": {
+      "jasmine-core": "^6.0.0"
+    },
+    "karma-jasmine-html-reporter": {
+      "jasmine-core": "^6.0.0"
+    }
+  },
   "dependencies": {
-    "@angular/animations": "^20.1.6",
-    "@angular/cdk": "^20.1.5",
-    "@angular/common": "^20.1.6",
-    "@angular/compiler": "^20.1.6",
-    "@angular/core": "^20.1.6",
-    "@angular/forms": "^20.1.6",
-    "@angular/material": "^20.1.5",
-    "@angular/material-moment-adapter": "^20.1.5",
-    "@angular/platform-browser": "^20.1.6",
-    "@angular/platform-browser-dynamic": "^20.1.6",
-    "@angular/router": "^20.1.6",
-    "@dangl/angular-material-shared": "^2.7.3",
-    "@swimlane/ngx-charts": "23.0.1",
-    "moment": "2.29.4",
-    "rxjs": "~7.8.0",
-    "tslib": "^2.3.0",
-    "zone.js": "~0.15.1"
+    "@angular/animations": "^22.3.4",
+    "@angular/cdk": "^22.3.4",
+    "@angular/common": "^22.3.4",
+    "@angular/compiler": "^22.3.4",
+    "@angular/core": "^22.3.4",
+    "@angular/forms": "^22.3.4",
+    "@angular/material": "^22.3.4",
+    "@angular/material-moment-adapter": "^22.3.4",
+    "@angular/platform-browser": "^22.3.4",
+    "@angular/platform-browser-dynamic": "^22.3.4",
+    "@angular/router": "^22.3.4",
+    "@dangl/angular-material-shared": "^2.9.0",
+    "@swimlane/ngx-charts": "25.0.4",
+    "moment": "2.31.0",
+    "rxjs": "~7.8.2",
+    "tslib": "^2.9.1",
+    "zone.js": "~0.16.4"
   },
   "devDependencies": {
-    "@angular/build": "^20.1.6",
-    "@angular/cli": "~20.1.6",
-    "@angular/compiler-cli": "^20.1.6",
-    "@types/d3-scale": "4.0.3",
-    "@types/d3-selection": "3.0.5",
-    "@types/d3-shape": "3.1.1",
-    "@types/jasmine": "~4.3.0",
-    "jasmine-core": "~4.5.0",
-    "karma": "~6.4.0",
-    "karma-chrome-launcher": "~3.1.0",
-    "karma-coverage": "~2.2.0",
+    "@angular/build": "^22.3.2",
+    "@angular/cli": "~22.3.2",
+    "@angular/compiler-cli": "^22.3.4",
+    "@types/d3-scale": "4.0.9",
+    "@types/d3-selection": "3.0.14",
+    "@types/d3-shape": "3.2.0",
+    "@types/jasmine": "6.0.0",
+    "istanbul-lib-instrument": "^6.0.3",
+    "jasmine-core": "6.3.0",
+    "karma": "~6.4.4",
+    "karma-chrome-launcher": "~3.2.0",
+    "karma-coverage": "~2.2.1",
     "karma-jasmine": "~5.1.0",
-    "karma-jasmine-html-reporter": "~2.0.0",
-    "typescript": "~5.8.3"
+    "karma-jasmine-html-reporter": "~2.3.0",
+    "typescript": "~6.0.3"
   }
 }

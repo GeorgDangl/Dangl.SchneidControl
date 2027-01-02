@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef, MatDialogContent } from '@angular/material/dialog';
 import {
   ConfigurationClient,
@@ -14,6 +14,7 @@ import { TransferStationStatusPipe } from '../../pipes/transfer-station-status.p
     selector: 'app-set-transfer-station-status',
     templateUrl: './set-transfer-station-status.component.html',
     styleUrls: ['./set-transfer-station-status.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [CdkScrollable, MatDialogContent, MatSelect, FormsModule, MatOption, MatButton, TransferStationStatusPipe]
 })
 export class SetTransferStationStatusComponent {

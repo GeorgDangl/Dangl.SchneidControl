@@ -1,13 +1,14 @@
-﻿using CsvHelper.Configuration.Attributes;
+﻿using CsvHelper;
 
 namespace Dangl.SchneidControl.Models.Stats
 {
-    public class CsvOutputEntry
+    [CsvRecord]
+    public partial class CsvOutputEntry
     {
-        [Name("Datum"), Index(0)]
+        [CsvColumn("Datum", Index = 0)]
         public DateTime DateUtc { get; set; }
 
-        [Name("Wert"), Index(1)]
+        [CsvColumn("Wert", Index = 1)]
         public decimal Value { get; set; }
     }
 }

@@ -6,11 +6,16 @@ namespace Dangl.SchneidControl.Services
 {
     public class SchneidReadRepository : ISchneidReadRepository
     {
-        private readonly ModbusConnectionManager _modbusConnectionManager;
+        private const string ModbusReadError = "Could not read the requested value from the Schneid controller.";
 
-        public SchneidReadRepository(ModbusConnectionManager modbusConnectionManager)
+        private readonly ModbusConnectionManager _modbusConnectionManager;
+        private readonly ILogger<SchneidReadRepository> _logger;
+
+        public SchneidReadRepository(ModbusConnectionManager modbusConnectionManager,
+            ILogger<SchneidReadRepository> logger)
         {
             _modbusConnectionManager = modbusConnectionManager;
+            _logger = logger;
         }
 
         public Task<RepositoryResult<DecimalValue>> GetOuterTemperaturAsync()
@@ -91,9 +96,35 @@ namespace Dangl.SchneidControl.Services
             return RepositoryResult<EnumValue<TransferStationStatus>>.Success(new EnumValue<TransferStationStatus> { Value = enumValue });
         }
 
+        public async Task<RepositoryResult<StationDiagnosticsResponse>> GetStationDiagnosticsAsync(CancellationToken cancellationToken)
+        {
+            try
+            {
+                var registers = await _modbusConnectionManager.GetSignedRegistersAsync(601, 6, cancellationToken);
+                var state = (TransferStationOperatingState)registers[5];
+                if (!Enum.IsDefined(state))
+                {
+                    _logger.LogWarning("Unknown transfer station operating state {State} at offset 606", registers[5]);
+                    state = TransferStationOperatingState.Unknown;
+                }
+
+                return RepositoryResult<StationDiagnosticsResponse>.Success(new StationDiagnosticsResponse(
+                    state,
+                    registers[1] / 10m,
+                    registers[3] / 10m,
+                    registers[0] / 10m,
+                    registers[4] / 10m));
+            }
+            catch (Exception e) when (e is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+            {
+                _logger.LogError(e, "Could not read transfer station diagnostics from offsets 601 through 606");
+                return RepositoryResult<StationDiagnosticsResponse>.Fail(ModbusReadError);
+            }
+        }
+
         public async Task<RepositoryResult<EnumValue<HeatingCircuitStatus>>> GetHeatingCircuitStatus00Async()
         {
-            var integerValue = await GetDecimal16BitValueAsync(627, 0, string.Empty);
+            var integerValue = await GetDecimal16BitValueAsync(617, 0, string.Empty);
             if (!integerValue.IsSuccess)
             {
                 return RepositoryResult<EnumValue<HeatingCircuitStatus>>.Fail(integerValue.ErrorMessage);
@@ -154,7 +185,7 @@ namespace Dangl.SchneidControl.Services
 
         public async Task<RepositoryResult<BoolValue>> GetPumpStatusHeatingCircuit00Async()
         {
-            var integerValue = await GetDecimal16BitValueAsync(626, 0, string.Empty);
+            var integerValue = await GetDecimal16BitValueAsync(616, 0, string.Empty);
             if (!integerValue.IsSuccess)
             {
                 return RepositoryResult<BoolValue>.Fail(integerValue.ErrorMessage);
@@ -234,7 +265,8 @@ namespace Dangl.SchneidControl.Services
             }
             catch (Exception e)
             {
-                return RepositoryResult<DecimalValue>.Fail(e.ToString());
+                _logger.LogError(e, "Could not read the requested 32-bit value from the Schneid controller");
+                return RepositoryResult<DecimalValue>.Fail(ModbusReadError);
             }
         }
 
@@ -258,7 +290,8 @@ namespace Dangl.SchneidControl.Services
             }
             catch (Exception e)
             {
-                return RepositoryResult<DecimalValue>.Fail(e.ToString());
+                _logger.LogError(e, "Could not read the requested 16-bit value from the Schneid controller");
+                return RepositoryResult<DecimalValue>.Fail(ModbusReadError);
             }
         }
     }

@@ -1,0 +1,7 @@
+@baseUrl = http://localhost:5191
+
+### Station diagnostics (sign in locally first if authentication is enabled)
+GET {{baseUrl}}/api/values/station-diagnostics
+Accept: application/json
+
+### The same request returns 503 if the controller is unavailable.

@@ -5,11 +5,16 @@ namespace Dangl.SchneidControl.Services
 {
     public class SchneidWriteRepository : ISchneidWriteRepository
     {
-        private readonly ModbusConnectionManager _modbusConnectionManager;
+        private const string ModbusWriteError = "Could not update the Schneid controller.";
 
-        public SchneidWriteRepository(ModbusConnectionManager modbusConnectionManager)
+        private readonly ModbusConnectionManager _modbusConnectionManager;
+        private readonly ILogger<SchneidWriteRepository> _logger;
+
+        public SchneidWriteRepository(ModbusConnectionManager modbusConnectionManager,
+            ILogger<SchneidWriteRepository> logger)
         {
             _modbusConnectionManager = modbusConnectionManager;
+            _logger = logger;
         }
 
         public async Task<RepositoryResult> SetTargetBoilerTemperatureAsync(decimal targetTemperature)
@@ -17,7 +22,7 @@ namespace Dangl.SchneidControl.Services
             var shortValue = Convert.ToInt16(targetTemperature);
             if (shortValue < 50 || shortValue > 70)
             {
-                return RepositoryResult.Fail("Please specify a range between 50 and 65");
+                return RepositoryResult.Fail("Please specify a range between 50 and 70");
             }
 
             try
@@ -27,7 +32,8 @@ namespace Dangl.SchneidControl.Services
             }
             catch (Exception e)
             {
-                return RepositoryResult.Fail(e.ToString());
+                _logger.LogError(e, "Could not update target boiler temperature on register 80");
+                return RepositoryResult.Fail(ModbusWriteError);
             }
         }
 
@@ -46,7 +52,8 @@ namespace Dangl.SchneidControl.Services
             }
             catch (Exception e)
             {
-                return RepositoryResult.Fail(e.ToString());
+                _logger.LogError(e, "Could not update target buffer temperature on register 55");
+                return RepositoryResult.Fail(ModbusWriteError);
             }
         }
 
@@ -67,7 +74,8 @@ namespace Dangl.SchneidControl.Services
             }
             catch (Exception e)
             {
-                return RepositoryResult.Fail(e.ToString());
+                _logger.LogError(e, "Could not update transfer station mode on register 215");
+                return RepositoryResult.Fail(ModbusWriteError);
             }
         }
     }

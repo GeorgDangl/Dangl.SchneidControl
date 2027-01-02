@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef, MatDialogContent } from '@angular/material/dialog';
 import { CdkScrollable } from '@angular/cdk/scrolling';
 import { MatFormField, MatSuffix } from '@angular/material/select';
@@ -10,6 +10,7 @@ import { MatButton } from '@angular/material/button';
     selector: 'app-set-numerical-value',
     templateUrl: './set-numerical-value.component.html',
     styleUrls: ['./set-numerical-value.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [CdkScrollable, MatDialogContent, MatFormField, MatInput, FormsModule, MatSuffix, MatButton]
 })
 export class SetNumericalValueComponent {

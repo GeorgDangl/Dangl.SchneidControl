@@ -1,4 +1,5 @@
-﻿using System.Net;
+﻿using System.Buffers.Binary;
+using System.Net;
 using FluentModbus;
 
 namespace Dangl.SchneidControl.Services
@@ -35,18 +36,31 @@ namespace Dangl.SchneidControl.Services
             return unsignedInteger;
         }
 
-        private async Task<byte[]> ReadHoldingRegistersAsync(ushort address, ushort length)
+        public async Task<short[]> GetSignedRegistersAsync(ushort address, ushort length, CancellationToken cancellationToken)
         {
-            await _semaphore.WaitAsync();
+            var bytes = await ReadHoldingRegistersAsync(address, length, cancellationToken);
+            var registers = new short[length];
+            for (var i = 0; i < length; i++)
+            {
+                registers[i] = BinaryPrimitives.ReadInt16BigEndian(bytes.AsSpan(i * 2, 2));
+            }
+
+            return registers;
+        }
+
+        private async Task<byte[]> ReadHoldingRegistersAsync(ushort address, ushort length, CancellationToken cancellationToken = default)
+        {
+            await _semaphore.WaitAsync(cancellationToken);
             try
             {
                 var resultWithRetry = await RetryAsync(async () =>
                 {
                     var client = GetModbusClient();
-                    var ctsSource = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                    using var ctsSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                    ctsSource.CancelAfter(TimeSpan.FromSeconds(5));
                     var readBytes = (await client.ReadHoldingRegistersAsync(1, address, length, ctsSource.Token)).ToArray();
                     return readBytes;
-                }, 30);
+                }, 30, cancellationToken);
 
                 return resultWithRetry;
             }
@@ -76,11 +90,12 @@ namespace Dangl.SchneidControl.Services
             }
         }
 
-        private async Task<T> RetryAsync<T>(Func<Task<T>> action, int maxRetries)
+        private async Task<T> RetryAsync<T>(Func<Task<T>> action, int maxRetries, CancellationToken cancellationToken = default)
         {
             var retries = 0;
             while (retries < maxRetries)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 try
                 {
                     var result = await action();
@@ -88,6 +103,12 @@ namespace Dangl.SchneidControl.Services
                 }
                 catch
                 {
+                    if (cancellationToken.IsCancellationRequested)
+                    {
+                        ResetModbusClient();
+                        cancellationToken.ThrowIfCancellationRequested();
+                    }
+
                     retries++;
                     if (retries >= maxRetries)
                     {
@@ -95,7 +116,7 @@ namespace Dangl.SchneidControl.Services
                     }
 
                     ResetModbusClient();
-                    await Task.Delay(10);
+                    await Task.Delay(10, cancellationToken);
                 }
             }
 

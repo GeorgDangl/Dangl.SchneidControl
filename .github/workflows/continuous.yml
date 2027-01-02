@@ -3,31 +3,64 @@ name: deployment
 on: [push]
 
 jobs:
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: src/dangl-schneid-control/package-lock.json
+      - name: Restore .NET
+        run: dotnet restore Dangl.SchneidControl.sln
+      - name: Test .NET
+        run: dotnet test Dangl.SchneidControl.sln --configuration Release --no-restore
+      - name: Install frontend dependencies
+        working-directory: src/dangl-schneid-control
+        run: npm ci
+      - name: Test frontend
+        working-directory: src/dangl-schneid-control
+        run: npm test -- --no-progress --watch=false --browsers=ChromeHeadless
+
   publish:
     name: publish
+    needs: test
     runs-on: ubuntu-latest
     permissions:
       contents: write
       packages: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v1
-      - name: Cache .nuke/temp, ~/.nuget/packages
-        uses: actions/cache@v3
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Cache .fallout/temp, ~/.nuget/packages
+        uses: actions/cache@v4
         with:
           path: |
-            .nuke/temp
+            .fallout/temp
             ~/.nuget/packages
           key: ${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
-      - uses: actions/setup-dotnet@v3
+      - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '9.0'
-      - name: Run './build.cmd PushDocker+PublishGitHubRelease -Configuration Release'
-        run: ./build.cmd PushDocker+PublishGitHubRelease -Configuration Release
+          dotnet-version: '11.0.x'
+      - name: Run './build.cmd PushDocker PublishGitHubRelease -Configuration Release'
+        run: ./build.cmd PushDocker PublishGitHubRelease -Configuration Release
         env:
             DockerRegistryUrl: ghcr.io/${{github.repository_owner}}
             DockerRegistryUsername: ${{github.actor}}
             DockerRegistryPassword: ${{secrets.GITHUB_TOKEN}}
             PublicDockerRegistryUsername: ${{secrets.PUBLICDOCKERREGISTRYUSERNAME}}
             PublicDockerRegistryPassword: ${{secrets.PUBLICDOCKERREGISTRYPASSWORD}}
-            GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+            GitHubAuthenticationToken: ${{ secrets.GITHUB_TOKEN }}
+            Authentication__Enabled: false
