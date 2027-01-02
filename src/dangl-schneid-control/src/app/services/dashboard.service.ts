@@ -1,4 +1,4 @@
-import { Observable, combineLatest, map } from 'rxjs';
+import { Observable, catchError, combineLatest, map, of, timeout } from 'rxjs';
 
 import { DashboardValues } from '../models/dashboard-values';
 import { Injectable, inject } from '@angular/core';
@@ -35,6 +35,13 @@ export class DashboardService {
       this.valuesClient.getHeatingCircuitAdvanceTemperature(2),
       this.valuesClient.getBoilerLoadingPumpStatus(),
       this.valuesClient.getBufferLoadingPumpStatus(),
+      this.valuesClient.getStationDiagnostics().pipe(
+        timeout({ first: 8000 }),
+        catchError((error: unknown) => {
+          console.error('Could not load station diagnostics:', error);
+          return of(null);
+        })
+      ),
     ]).pipe(
       map(
         ([
@@ -60,6 +67,7 @@ export class DashboardService {
           circuit2AdvanceTemperature,
           boilerLoadingPumpStatus,
           bufferLoadingPumpStatus,
+          stationDiagnostics,
         ]) => {
           const dashboardValues: DashboardValues = {
             advanceTemperature: advanceTemperature,
@@ -84,6 +92,7 @@ export class DashboardService {
             circuit2AdvanceTemperature: circuit2AdvanceTemperature,
             boilerLoadingPumpStatus: boilerLoadingPumpStatus,
             bufferLoadingPumpStatus: bufferLoadingPumpStatus,
+            stationDiagnostics,
           };
 
           return dashboardValues;

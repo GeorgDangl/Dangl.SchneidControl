@@ -82,6 +82,21 @@ namespace Dangl.SchneidControl.Controllers
             return RepositoryResponseAsync(() => _schneidReadRepository.GetTransferStationStatusAsync());
         }
 
+        /// <summary>Reads the actual transfer station state, supply target and primary return limit.</summary>
+        [HttpGet("station-diagnostics")]
+        [ProducesResponseType(typeof(StationDiagnosticsResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+        public async Task<IActionResult> GetStationDiagnosticsAsync(CancellationToken cancellationToken)
+        {
+            var result = await _schneidReadRepository.GetStationDiagnosticsAsync(cancellationToken);
+            if (!result.IsSuccess)
+            {
+                return Problem(statusCode: StatusCodes.Status503ServiceUnavailable, detail: result.ErrorMessage);
+            }
+
+            return Ok(result.Value);
+        }
+
         [HttpGet("buffer-temperature-top")]
         [ProducesResponseType(typeof(DecimalValue), (int)HttpStatusCode.OK)]
         [ProducesResponseType(typeof(ApiError), (int)HttpStatusCode.BadRequest)]

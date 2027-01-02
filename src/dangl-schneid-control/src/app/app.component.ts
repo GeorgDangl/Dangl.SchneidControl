@@ -60,6 +60,7 @@ export class AppComponent {
 
   private lastValues: DashboardValues | null = null;
   public dashboardValues$ = new Subject<DashboardValues>();
+  readonly bufferMinimumTemperatureLabel = 'Puffer oben – Mindesttemperatur';
   isLoading = false;
   statsAreAvailable = false;
   logEntryTypes = LogEntryType;
@@ -171,7 +172,7 @@ export class AppComponent {
           currentValue: this.lastValues.targetBufferTemperature.value,
           min: 50,
           max: 70,
-          label: 'Pufferspeicher Soll',
+          label: this.bufferMinimumTemperatureLabel,
           unit: this.lastValues.targetBufferTemperature.unit,
         },
       })

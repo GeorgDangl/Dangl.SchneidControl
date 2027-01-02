@@ -66,8 +66,9 @@
   <div class="main-content">
     <app-transfer-station-status
       class="value-card"
-      label="Betriebsart"
+      label="Übergabestation"
       [value]="(dashboardValues$ | async)?.transferStationStatus || null"
+      [diagnostics]="(dashboardValues$ | async)?.stationDiagnostics ?? null"
       [canWrite]="canWrite"
       (onStatusChanged)="transferStationStatusChanged()"
     ></app-transfer-station-status>
@@ -267,7 +268,7 @@
     ></app-decimal-value>
     <app-decimal-value
       class="value-card"
-      label="Pufferspeicher Soll"
+      [label]="bufferMinimumTemperatureLabel"
       [decimalPlaces]="1"
       [value]="(dashboardValues$ | async)?.targetBufferTemperature || null"
       [canEdit]="canWrite"

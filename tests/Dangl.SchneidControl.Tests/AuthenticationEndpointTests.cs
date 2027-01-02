@@ -52,6 +52,7 @@ public class AuthenticationEndpointTests
 
     [Theory]
     [InlineData("/api/values/outer-temperature", "GET")]
+    [InlineData("/api/values/station-diagnostics", "GET")]
     [InlineData("/api/config/target-boiler-temperature?targetTemperature=68", "POST")]
     [InlineData("/api/heat-meter-replacements", "GET")]
     [InlineData("/api/heat-meter-replacements?heatMeterReplacementId=1", "DELETE")]

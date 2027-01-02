@@ -3,7 +3,32 @@
     <mat-card-title>{{ label }}</mat-card-title>
   </mat-card-header>
   <mat-card-content>
-    {{ $safeNavigationMigration(value?.value) | transferStationStatus }}
+    <div>
+      Betriebsart:
+      <strong>{{ $safeNavigationMigration(value?.value) | transferStationStatus }}</strong>
+    </div>
+    @if (diagnostics; as readings) {
+      <div>
+        Betriebszustand:
+        <strong>{{ readings.operatingState ? operatingStateLabels[readings.operatingState] : 'Unbekannt' }}</strong>
+      </div>
+      <div>
+        Vorlauf sekundär (Ist / Soll):
+        <strong>
+          {{ readings.secondarySupplyTemperature | number : '1.1-1' }} °C /
+          {{ readings.secondarySupplyTarget | number : '1.1-1' }} °C
+        </strong>
+      </div>
+      <div>
+        Rücklauf primär (Ist / Grenze):
+        <strong>
+          {{ readings.primaryReturnTemperature | number : '1.1-1' }} °C /
+          {{ readings.primaryReturnLimit | number : '1.1-1' }} °C
+        </strong>
+      </div>
+    } @else if (value) {
+      <div>Aktueller Betriebszustand nicht verfügbar.</div>
+    }
   </mat-card-content>
 
   <mat-card-actions>
